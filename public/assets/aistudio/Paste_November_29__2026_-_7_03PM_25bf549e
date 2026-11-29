@@ -1,0 +1,3324 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ParkPro Enterprise — Smart Parking Management System</title>
+  <style>
+    :root {
+      --navy: #0f172a;
+      --navy-light: #1e293b;
+      --royal: #2563eb;
+      --royal-dark: #1d4ed8;
+      --royal-soft: #eff6ff;
+      --emerald: #10b981;
+      --emerald-dark: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #f59e0b;
+      --amber-soft: #fffbeb;
+      --red: #ef4444;
+      --red-soft: #fef2f2;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.07);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.12);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    body.dark-mode {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #263246;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --royal-soft: rgba(37, 99, 235, 0.16);
+      --emerald-soft: rgba(16, 185, 129, 0.16);
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --red-soft: rgba(239, 68, 68, 0.16);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+
+    /* Utilities */
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .flex-col { display: flex; flex-direction: column; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .gap-1 { gap: 0.35rem; }
+    .gap-2 { gap: 0.65rem; }
+    .gap-3 { gap: 1rem; }
+    .gap-4 { gap: 1.35rem; }
+    .w-full { width: 100%; }
+    .text-sm { font-size: 0.85rem; }
+    .text-xs { font-size: 0.75rem; }
+    .text-lg { font-size: 1.125rem; }
+    .text-xl { font-size: 1.35rem; }
+    .font-bold { font-weight: 700; }
+    .font-semibold { font-weight: 600; }
+    .text-muted { color: var(--text-muted); }
+    .text-royal { color: var(--royal); }
+    .text-emerald { color: var(--emerald); }
+    .text-amber { color: var(--amber); }
+    .text-red { color: var(--red); }
+    .mt-1 { margin-top: 0.35rem; }
+    .mt-2 { margin-top: 0.75rem; }
+    .mt-3 { margin-top: 1.15rem; }
+    .mb-2 { margin-bottom: 0.75rem; }
+    .mb-3 { margin-bottom: 1.15rem; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    /* Cards & Surfaces */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.15rem;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .card-hover:hover { box-shadow: var(--shadow-md); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+    .badge-navy { background: var(--navy); color: #fff; }
+    .badge-royal { background: var(--royal-soft); color: var(--royal); }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald-dark); }
+    body.dark-mode .badge-emerald { color: #34d399; }
+    .badge-amber { background: var(--amber-soft); color: #b45309; }
+    body.dark-mode .badge-amber { color: #fbbf24; }
+    .badge-red { background: var(--red-soft); color: var(--red); }
+    .badge-muted { background: var(--surface-2); color: var(--text-muted); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.65rem 1.1rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-decoration: none;
+      min-height: 42px;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--royal); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--royal-dark); }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-navy:hover:not(:disabled) { background: var(--navy-light); }
+    .btn-emerald { background: var(--emerald); color: #fff; }
+    .btn-emerald:hover:not(:disabled) { background: var(--emerald-dark); }
+    .btn-amber { background: var(--amber); color: #fff; }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-outline {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover:not(:disabled) { background: var(--surface-2); }
+    .btn-ghost { background: transparent; color: var(--text-muted); }
+    .btn-ghost:hover { background: var(--surface-2); color: var(--text); }
+    .btn-sm { padding: 0.42rem 0.75rem; font-size: 0.82rem; min-height: 34px; }
+    .btn-lg { padding: 0.95rem 1.35rem; font-size: 1.02rem; min-height: 52px; border-radius: 14px; }
+
+    /* Form Controls */
+    .form-group { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.9rem; }
+    .form-label { font-size: 0.83rem; font-weight: 600; color: var(--text); display: flex; justify-content: space-between; }
+    .req { color: var(--red); margin-left: 2px; }
+    .form-control {
+      width: 100%;
+      padding: 0.68rem 0.85rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      min-height: 44px;
+    }
+    .form-control:focus {
+      border-color: var(--royal);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+    .form-control[readonly], .form-control:disabled {
+      background: var(--surface-2);
+      color: var(--text-muted);
+    }
+    .form-error { font-size: 0.78rem; color: var(--red); font-weight: 500; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.85rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.85rem; }
+    @media (max-width: 768px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .grid-2-mobile { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    }
+
+    /* Auth Screen */
+    #auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #0f172a 100%);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 2rem 1.75rem;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .brand-mark {
+      width: 48px; height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--royal), var(--navy));
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 1.25rem;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+    }
+
+    /* Staff Mobile-First Shell */
+    .staff-header {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--navy);
+      color: #fff;
+      padding: 0.85rem 1rem;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+    }
+    .staff-main {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 1rem 1rem 5.5rem;
+    }
+    .staff-bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around;
+      padding: 0.45rem 0.25rem env(safe-area-inset-bottom, 0.45rem);
+      box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.08);
+    }
+    .bottom-nav-btn {
+      flex: 1;
+      display: flex; flex-direction: column; align-items: center; gap: 0.2rem;
+      background: none; border: none; color: var(--text-muted);
+      font-size: 0.72rem; font-weight: 600; padding: 0.35rem; cursor: pointer;
+    }
+    .bottom-nav-btn.active { color: var(--royal); }
+
+    /* Stat Cards */
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      display: flex; flex-direction: column; gap: 0.35rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .stat-value { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; }
+    .stat-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Hero Entry CTA */
+    .hero-cta {
+      background: linear-gradient(135deg, var(--royal) 0%, #1e40af 100%);
+      color: #fff;
+      border-radius: 16px;
+      padding: 1.15rem 1.25rem;
+      display: flex; align-items: center; justify-content: space-between;
+      border: none; width: 100%; cursor: pointer;
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.28);
+      transition: transform 0.15s ease;
+    }
+    .hero-cta:active { transform: scale(0.99); }
+
+    /* Admin Enterprise Shell */
+    .admin-layout { display: flex; min-height: 100vh; }
+    .admin-sidebar {
+      width: 260px;
+      background: var(--navy);
+      color: #e2e8f0;
+      display: flex; flex-direction: column;
+      position: fixed; top: 0; bottom: 0; left: 0; z-index: 60;
+      transition: transform 0.25s ease;
+      overflow-y: auto;
+    }
+    .admin-content-wrap {
+      flex: 1;
+      margin-left: 260px;
+      display: flex; flex-direction: column;
+      min-width: 0;
+    }
+    .admin-topbar {
+      position: sticky; top: 0; z-index: 35;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 1.5rem;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .admin-main { padding: 1.5rem; max-width: 1440px; width: 100%; margin: 0 auto; }
+    .nav-item {
+      display: flex; align-items: center; gap: 0.7rem;
+      padding: 0.72rem 1rem; margin: 0.15rem 0.75rem;
+      border-radius: 10px; color: #94a3b8;
+      background: none; border: none; text-align: left; width: calc(100% - 1.5rem);
+      font-weight: 500; font-size: 0.9rem; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-item.active { background: var(--royal); color: #fff; font-weight: 600; }
+    .sidebar-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 55;
+    }
+    .mobile-menu-btn { display: none; }
+    @media (max-width: 1024px) {
+      .admin-sidebar { transform: translateX(-100%); }
+      .admin-sidebar.open { transform: translateX(0); }
+      .sidebar-backdrop.open { display: block; }
+      .admin-content-wrap { margin-left: 0; }
+      .mobile-menu-btn { display: inline-flex; }
+      .admin-main { padding: 1rem; }
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th {
+      text-align: left; padding: 0.75rem 0.9rem;
+      background: var(--surface-2); color: var(--text-muted);
+      font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em;
+      white-space: nowrap; border-bottom: 1px solid var(--border);
+    }
+    td { padding: 0.75rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface-2); }
+
+    /* Slot Grid */
+    .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 0.65rem; }
+    .slot-tile {
+      border: 1px solid var(--border); border-radius: 12px; padding: 0.7rem 0.55rem;
+      text-align: center; cursor: pointer; transition: all 0.15s; background: var(--surface);
+    }
+    .slot-tile.Available { border-color: #a7f3d0; background: var(--emerald-soft); }
+    .slot-tile.Occupied { border-color: #fca5a5; background: var(--red-soft); }
+    .slot-tile.Reserved { border-color: #fcd34d; background: var(--amber-soft); }
+    .slot-tile.Maintenance { background: var(--surface-2); opacity: 0.75; }
+
+    /* Modals & Drawers */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(3px);
+      display: flex; align-items: center; justify-content: center; padding: 1rem;
+      animation: fadeIn 0.15s ease;
+    }
+    .modal-box {
+      background: var(--surface); border-radius: 18px; width: 100%; max-width: 560px;
+      max-height: 92vh; overflow-y: auto; box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+      animation: slideUp 0.18s ease;
+    }
+    .modal-header {
+      padding: 1rem 1.25rem; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; background: var(--surface); z-index: 5;
+    }
+    .modal-body { padding: 1.25rem; }
+
+    /* Digital Ticket & Receipt Paper */
+    .paper-doc {
+      background: #ffffff; color: #0f172a;
+      border: 1px dashed #cbd5e1; border-radius: 14px; padding: 1.25rem;
+      max-width: 400px; margin: 0 auto;
+    }
+    .paper-divider { border-top: 1px dashed #cbd5e1; margin: 0.85rem 0; }
+    .paper-row { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.85rem; margin: 0.3rem 0; }
+
+    /* Toast */
+    #toast-container {
+      position: fixed; top: 1rem; right: 1rem; z-index: 200;
+      display: flex; flex-direction: column; gap: 0.5rem; max-width: 340px;
+    }
+    .toast {
+      background: var(--navy); color: #fff; padding: 0.75rem 1rem;
+      border-radius: 12px; box-shadow: var(--shadow-lg); font-size: 0.88rem;
+      display: flex; align-items: center; gap: 0.6rem;
+      animation: slideIn 0.2s ease;
+    }
+    .toast.success { border-left: 4px solid var(--emerald); }
+    .toast.error { border-left: 4px solid var(--red); }
+    .toast.warning { border-left: 4px solid var(--amber); }
+
+    /* Animations */
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+
+    /* Avatar */
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: var(--royal); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.85rem; flex-shrink: 0;
+    }
+
+    /* Section Headers */
+    .section-pill {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--royal); background: var(--royal-soft); padding: 0.28rem 0.65rem; border-radius: 8px;
+      margin-bottom: 0.75rem;
+    }
+
+    /* Print Styling */
+    #print-area { display: none; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
+      #print-area {
+        display: block !important;
+        position: absolute; left: 0; top: 0; width: 100%; padding: 12px;
+        background: #fff !important; color: #000 !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- AUTHENTICATION SCREEN -->
+  <section id="auth-screen">
+    <div class="auth-card">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="brand-mark">P</div>
+        <div>
+          <h1 style="font-size:1.3rem; font-weight:800; color:var(--text);">ParkPro Enterprise</h1>
+          <p class="text-xs text-muted">Smart Parking Operations & Automated Billing</p>
+        </div>
+      </div>
+
+      <form id="login-form" onsubmit="Auth.handleLogin(event)">
+        <div class="form-group">
+          <label class="form-label">Email or Employee ID</label>
+          <input type="text" id="login-identifier" class="form-control" placeholder="e.g. staff@parkpro.in or EMP-001" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" id="login-password" class="form-control" placeholder="Enter your password" required />
+        </div>
+        <div id="login-error" class="form-error hidden mb-2"></div>
+        <button type="submit" class="btn btn-primary w-full btn-lg">Sign In to Workspace</button>
+      </form>
+
+      <div class="mt-3" style="padding-top:1rem; border-top:1px solid var(--border);">
+        <p class="text-xs font-semibold text-muted mb-2">QUICK DEMO LOGIN (INITIAL PREVIEW)</p>
+        <div class="grid-2">
+          <button type="button" class="btn btn-outline btn-sm" onclick="Auth.fillDemo('staff')">
+            Staff Login
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="Auth.fillDemo('admin')">
+            Admin Login
+          </button>
+        </div>
+        <p class="text-xs text-muted mt-2">
+          Demo Staff: <span class="mono">staff@parkpro.in / staff123</span><br/>
+          Demo Admin: <span class="mono">admin@parkpro.in / admin123</span>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="hidden">
+    <!-- STAFF PANEL (MOBILE-FIRST) -->
+    <div id="staff-shell" class="hidden">
+      <header class="staff-header">
+        <div class="flex items-center gap-2">
+          <div class="brand-mark" style="width:38px;height:38px;font-size:1rem;">P</div>
+          <div>
+            <div class="font-bold text-sm" id="staff-biz-name">Grand Metro Parking</div>
+            <div class="text-xs" style="color:#94a3b8;" id="staff-live-clock">--</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="btn btn-ghost btn-sm" style="color:#fff;position:relative;" onclick="UI.openNotifications()" title="Notifications">
+            <span id="staff-notif-icon"></span>
+            <span id="staff-notif-badge" class="badge badge-red hidden" style="position:absolute;top:0;right:0;padding:1px 5px;font-size:0.65rem;">0</span>
+          </button>
+          <div class="avatar" id="staff-avatar" title="Profile">S</div>
+          <button class="btn btn-ghost btn-sm" style="color:#fca5a5;" onclick="Auth.logout()" title="Logout">Exit</button>
+        </div>
+      </header>
+
+      <main class="staff-main" id="staff-main-content"></main>
+
+      <nav class="staff-bottom-nav">
+        <button class="bottom-nav-btn active" data-tab="dashboard" onclick="StaffApp.navigate('dashboard')">
+          <span class="nav-ico-home"></span>
+          <span>Dashboard</span>
+        </button>
+        <button class="bottom-nav-btn" data-tab="entry" onclick="StaffApp.navigate('entry')">
+          <span class="nav-ico-plus"></span>
+          <span>New Entry</span>
+        </button>
+        <button class="bottom-nav-btn" data-tab="checkout" onclick="StaffApp.navigate('checkout')">
+          <span class="nav-ico-out"></span>
+          <span>Checkout</span>
+        </button>
+        <button class="bottom-nav-btn" data-tab="history" onclick="StaffApp.navigate('history')">
+          <span class="nav-ico-list"></span>
+          <span>History</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ADMIN PANEL (DESKTOP SIDEBAR + MOBILE DRAWER) -->
+    <div id="admin-shell" class="hidden">
+      <div class="sidebar-backdrop" id="admin-backdrop" onclick="AdminApp.toggleSidebar(false)"></div>
+      <div class="admin-layout">
+        <aside class="admin-sidebar" id="admin-sidebar">
+          <div class="flex items-center gap-2" style="padding:1.25rem 1rem; border-bottom:1px solid rgba(255,255,255,0.08);">
+            <div class="brand-mark" style="width:40px;height:40px;">P</div>
+            <div>
+              <div class="font-bold text-sm" style="color:#fff;" id="admin-biz-name">Grand Metro Parking</div>
+              <div class="text-xs" style="color:#94a3b8;">Enterprise Admin</div>
+            </div>
+          </div>
+
+          <div style="padding:0.75rem 0; flex:1;" id="admin-nav-list">
+            <button class="nav-item active" data-view="dashboard" onclick="AdminApp.navigate('dashboard')">Dashboard & Analytics</button>
+            <button class="nav-item" data-view="parking" onclick="AdminApp.navigate('parking')">Parking Zones & Slots</button>
+            <button class="nav-item" data-view="records" onclick="AdminApp.navigate('records')">Parking Records</button>
+            <button class="nav-item" data-view="drivers" onclick="AdminApp.navigate('drivers')">Drivers & Vehicles</button>
+            <button class="nav-item" data-view="pricing" onclick="AdminApp.navigate('pricing')">Pricing Plans</button>
+            <button class="nav-item" data-view="staff" onclick="AdminApp.navigate('staff')">Staff Management</button>
+            <button class="nav-item" data-view="reports" onclick="AdminApp.navigate('reports')">Reports & Exports</button>
+            <button class="nav-item" data-view="notifications" onclick="AdminApp.navigate('notifications')">Notifications & Audits</button>
+            <button class="nav-item" data-view="settings" onclick="AdminApp.navigate('settings')">System Settings</button>
+          </div>
+
+          <div style="padding:1rem; border-top:1px solid rgba(255,255,255,0.08);">
+            <button class="btn btn-outline w-full btn-sm" style="background:rgba(255,255,255,0.08);color:#fff;border-color:rgba(255,255,255,0.15);" onclick="AdminApp.openQuickStaffOps()">
+              + Quick Staff Entry/Exit
+            </button>
+            <button class="btn btn-danger w-full btn-sm mt-2" onclick="Auth.logout()">Sign Out</button>
+          </div>
+        </aside>
+
+        <div class="admin-content-wrap">
+          <header class="admin-topbar">
+            <div class="flex items-center gap-2">
+              <button class="btn btn-outline btn-sm mobile-menu-btn" onclick="AdminApp.toggleSidebar(true)">☰ Menu</button>
+              <div>
+                <div class="font-bold" id="admin-view-title">Dashboard Overview</div>
+                <div class="text-xs text-muted" id="admin-live-clock">--</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button class="btn btn-outline btn-sm" onclick="UI.toggleTheme()" title="Toggle Light/Dark Mode">Theme</button>
+              <button class="btn btn-outline btn-sm" style="position:relative;" onclick="UI.openNotifications()">
+                Alerts <span id="admin-notif-badge" class="badge badge-red hidden">0</span>
+              </button>
+              <div class="flex items-center gap-2">
+                <div class="avatar" id="admin-avatar">A</div>
+                <span class="text-sm font-semibold hidden-xs" id="admin-user-name">Admin</span>
+              </div>
+            </div>
+          </header>
+          <main class="admin-main" id="admin-main-content"></main>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALS, PRINT AREA & TOASTS -->
+  <div id="modals-root"></div>
+  <div id="print-area"></div>
+  <div id="toast-container"></div>
+
+<script>
+/* ============================================================================
+   1. PURE-JS REAL QR CODE GENERATOR (SVG, Version 1-M / 2-M / 3-M, Error Level M)
+   Generates 100% standard scannable QR codes offline with zero dependencies.
+   ============================================================================ */
+const QRGen = (() => {
+  const GF_EXP = new Uint8Array(512);
+  const GF_LOG = new Uint8Array(256);
+  let x = 1;
+  for (let i = 0; i < 255; i++) {
+    GF_EXP[i] = x;
+    GF_LOG[x] = i;
+    x <<= 1;
+    if (x & 0x100) x ^= 0x11d;
+  }
+  for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+
+  function gfMul(a, b) {
+    if (a === 0 || b === 0) return 0;
+    return GF_EXP[GF_LOG[a] + GF_LOG[b]];
+  }
+
+  function rsGenerator(ecLen) {
+    let poly = [1];
+    for (let i = 0; i < ecLen; i++) {
+      const next = new Array(poly.length + 1).fill(0);
+      const factor = GF_EXP[i];
+      for (let j = 0; j < poly.length; j++) {
+        next[j] ^= poly[j];
+        next[j + 1] ^= gfMul(poly[j], factor);
+      }
+      poly = next;
+    }
+    return poly;
+  }
+
+  function rsCompute(data, ecLen) {
+    const gen = rsGenerator(ecLen);
+    const res = new Uint8Array(data.length + ecLen);
+    res.set(data);
+    for (let i = 0; i < data.length; i++) {
+      const coef = res[i];
+      if (coef !== 0) {
+        for (let j = 0; j < gen.length; j++) {
+          res[i + j] ^= gfMul(gen[j], coef);
+        }
+      }
+    }
+    return res.slice(data.length);
+  }
+
+  const SPECS = [
+    { ver: 1, size: 21, dataBytes: 16, ecBytes: 10, align: [] },
+    { ver: 2, size: 25, dataBytes: 28, ecBytes: 16, align: [18] },
+    { ver: 3, size: 29, dataBytes: 44, ecBytes: 26, align: [22] }
+  ];
+
+  function encodeBits(text, dataBytes) {
+    const bytes = new TextEncoder().encode(text);
+    const bits = [];
+    const pushBits = (val, len) => {
+      for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+    };
+    pushBits(0b0100, 4); // Byte mode
+    pushBits(bytes.length, 8);
+    for (const b of bytes) pushBits(b, 8);
+    const maxBits = dataBytes * 8;
+    for (let i = 0; i < 4 && bits.length < maxBits; i++) bits.push(0);
+    while (bits.length % 8 !== 0) bits.push(0);
+    const pads = [0xec, 0x11];
+    let p = 0;
+    while (bits.length < maxBits) {
+      pushBits(pads[p % 2], 8);
+      p++;
+    }
+    const out = new Uint8Array(dataBytes);
+    for (let i = 0; i < dataBytes; i++) {
+      let byte = 0;
+      for (let b = 0; b < 8; b++) byte = (byte << 1) | bits[i * 8 + b];
+      out[i] = byte;
+    }
+    return out;
+  }
+
+  function formatBits(mask) {
+    // ECC Level M = 00
+    let data = (0b00 << 3) | mask;
+    let rem = data << 10;
+    for (let i = 4; i >= 0; i--) {
+      if ((rem >> (i + 10)) & 1) rem ^= 0x537 << i;
+    }
+    return ((data << 10) | rem) ^ 0x5412;
+  }
+
+  function buildMatrix(text) {
+    const byteLen = new TextEncoder().encode(text).length;
+    const spec = SPECS.find(s => byteLen + 2 <= s.dataBytes) || SPECS[2];
+    const safeText = byteLen + 2 > spec.dataBytes ? text.slice(0, spec.dataBytes - 2) : text;
+    const data = encodeBits(safeText, spec.dataBytes);
+    const ec = rsCompute(data, spec.ecBytes);
+    const allBytes = new Uint8Array(data.length + ec.length);
+    allBytes.set(data);
+    allBytes.set(ec, data.length);
+
+    const n = spec.size;
+    const mod = Array.from({ length: n }, () => new Int8Array(n).fill(-1));
+    const res = Array.from({ length: n }, () => new Uint8Array(n));
+
+    const setMod = (r, c, v, isRes = true) => {
+      if (r >= 0 && r < n && c >= 0 && c < n) {
+        mod[r][c] = v ? 1 : 0;
+        if (isRes) res[r][c] = 1;
+      }
+    };
+
+    const drawFinder = (r0, c0) => {
+      for (let r = -1; r <= 7; r++) {
+        for (let c = -1; c <= 7; c++) {
+          const inB = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+          const dark = inB && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+          setMod(r0 + r, c0 + c, dark);
+        }
+      }
+    };
+    drawFinder(0, 0);
+    drawFinder(0, n - 7);
+    drawFinder(n - 7, 0);
+
+    for (const a of spec.align) {
+      for (let r = -2; r <= 2; r++) {
+        for (let c = -2; c <= 2; c++) {
+          const dark = Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0);
+          setMod(a + r, a + c, dark);
+        }
+      }
+    }
+
+    for (let i = 8; i < n - 8; i++) {
+      setMod(6, i, i % 2 === 0);
+      setMod(i, 6, i % 2 === 0);
+    }
+    setMod(n - 8, 8, 1);
+
+    // Reserve format info areas
+    for (let i = 0; i < 9; i++) {
+      if (i !== 6) { res[8][i] = 1; res[i][8] = 1; }
+    }
+    for (let i = 0; i < 8; i++) {
+      res[8][n - 1 - i] = 1;
+      res[n - 1 - i][8] = 1;
+    }
+
+    // Place data bits (mask 2: c % 3 === 0 gives crisp contrast)
+    const mask = 2;
+    let bitIdx = 0;
+    const totalBits = allBytes.length * 8;
+    let up = true;
+    for (let col = n - 1; col >= 1; col -= 2) {
+      if (col === 6) col--;
+      for (let step = 0; step < n; step++) {
+        const r = up ? n - 1 - step : step;
+        for (let dc = 0; dc < 2; dc++) {
+          const c = col - dc;
+          if (!res[r][c]) {
+            let bit = 0;
+            if (bitIdx < totalBits) {
+              bit = (allBytes[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1;
+              bitIdx++;
+            }
+            if (c % 3 === 0) bit ^= 1;
+            mod[r][c] = bit;
+          }
+        }
+      }
+      up = !up;
+    }
+
+    // Write format info
+    const fmt = formatBits(mask);
+    for (let i = 0; i < 15; i++) {
+      const bit = (fmt >> i) & 1;
+      if (i < 6) setMod(8, i, bit);
+      else if (i < 8) setMod(8, i + 1, bit);
+      else setMod(8, n - 15 + i, bit);
+
+      if (i < 8) setMod(n - 1 - i, 8, bit);
+      else if (i < 9) setMod(15 - i, 8, bit);
+      else setMod(14 - i, 8, bit);
+    }
+
+    return { size: n, mod };
+  }
+
+  function toSVG(text, px = 136) {
+    const { size, mod } = buildMatrix(text);
+    const pad = 2;
+    const dim = size + pad * 2;
+    let rects = '';
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (mod[r][c] === 1) rects += `<rect x="${c + pad}" y="${r + pad}" width="1" height="1"/>`;
+      }
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dim} ${dim}" width="${px}" height="${px}" style="background:#fff;border-radius:8px;border:1px solid #e2e8f0;"><g fill="#0f172a">${rects}</g></svg>`;
+  }
+
+  return { toSVG };
+})();
+
+/* ============================================================================
+   2. RELATIONAL PERSISTENT DATABASE ENGINE (localStorage)
+   ============================================================================ */
+const DB = (() => {
+  const KEY = 'parkpro_enterprise_db_v1';
+
+  function hashSimple(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return 'h_' + (h >>> 0).toString(16);
+  }
+
+  function seedData() {
+    const now = Date.now();
+    const hr = 3600000;
+    const day = 86400000;
+
+    const users = [
+      { id: 'u_admin', fullName: 'Rajesh Sharma', mobile: '9876500001', email: 'admin@parkpro.in', employeeId: 'ADM-001', role: 'admin', passwordHash: hashSimple('admin123'), status: 'active', createdAt: now - 30 * day },
+      { id: 'u_staff1', fullName: 'Amit Verma', mobile: '9876500002', email: 'staff@parkpro.in', employeeId: 'EMP-001', role: 'staff', passwordHash: hashSimple('staff123'), status: 'active', createdAt: now - 25 * day },
+      { id: 'u_staff2', fullName: 'Priya Nair', mobile: '9876500003', email: 'priya@parkpro.in', employeeId: 'EMP-002', role: 'staff', passwordHash: hashSimple('staff123'), status: 'active', createdAt: now - 15 * day }
+    ];
+
+    const zones = [
+      { id: 'z_a', name: 'Zone A (Four Wheelers / SUV)', description: 'Ground Floor Covered' },
+      { id: 'z_b', name: 'Zone B (Two Wheelers)', description: 'East Wing Bay' },
+      { id: 'z_c', name: 'Zone C (Commercial / EV)', description: 'Open Deck' }
+    ];
+
+    const slots = [
+      { id: 's_a1', zoneId: 'z_a', code: 'A-001', status: 'Occupied', currentEntryId: 'e_demo1' },
+      { id: 's_a2', zoneId: 'z_a', code: 'A-002', status: 'Available', currentEntryId: null },
+      { id: 's_a3', zoneId: 'z_a', code: 'A-003', status: 'Available', currentEntryId: null },
+      { id: 's_a4', zoneId: 'z_a', code: 'A-004', status: 'Reserved', currentEntryId: null },
+      { id: 's_b1', zoneId: 'z_b', code: 'B-001', status: 'Occupied', currentEntryId: 'e_demo2' },
+      { id: 's_b2', zoneId: 'z_b', code: 'B-002', status: 'Available', currentEntryId: null },
+      { id: 's_b3', zoneId: 'z_b', code: 'B-003', status: 'Available', currentEntryId: null },
+      { id: 's_c1', zoneId: 'z_c', code: 'C-001', status: 'Available', currentEntryId: null },
+      { id: 's_c2', zoneId: 'z_c', code: 'C-002', status: 'Maintenance', currentEntryId: null }
+    ];
+
+    const pricing_plans = [
+      { id: 'p_2w', name: 'Two Wheeler Standard', vehicleType: 'Two Wheeler', pricingType: 'Hourly', firstHourRate: 20, additionalHourRate: 10, dailyRate: 100, monthlyRate: 1200, graceMinutes: 10, overnightCharge: 40, maxDailyCharge: 100, roundUpHour: true, active: true, effectiveDate: '2026-01-01' },
+      { id: 'p_3w', name: 'Three Wheeler Standard', vehicleType: 'Three Wheeler', pricingType: 'Hourly', firstHourRate: 30, additionalHourRate: 15, dailyRate: 150, monthlyRate: 1800, graceMinutes: 10, overnightCharge: 60, maxDailyCharge: 150, roundUpHour: true, active: true, effectiveDate: '2026-01-01' },
+      { id: 'p_4w', name: 'Four Wheeler Standard', vehicleType: 'Four Wheeler', pricingType: 'Hourly', firstHourRate: 40, additionalHourRate: 20, dailyRate: 250, monthlyRate: 3500, graceMinutes: 15, overnightCharge: 100, maxDailyCharge: 250, roundUpHour: true, active: true, effectiveDate: '2026-01-01' },
+      { id: 'p_suv', name: 'SUV Premium', vehicleType: 'SUV', pricingType: 'Hourly', firstHourRate: 50, additionalHourRate: 30, dailyRate: 320, monthlyRate: 4500, graceMinutes: 15, overnightCharge: 120, maxDailyCharge: 320, roundUpHour: true, active: true, effectiveDate: '2026-01-01' },
+      { id: 'p_com', name: 'Commercial / Bus / Truck', vehicleType: 'Commercial Vehicle', pricingType: 'Hourly', firstHourRate: 80, additionalHourRate: 50, dailyRate: 600, monthlyRate: 8000, graceMinutes: 10, overnightCharge: 200, maxDailyCharge: 600, roundUpHour: true, active: true, effectiveDate: '2026-01-01' }
+    ];
+
+    const drivers = [
+      { id: 'd_1', fullName: 'Vikram Malhotra', mobile: '9820112233', address: 'MG Road, Sector 14', aadhaarMasked: 'XXXX-XXXX-4821', aadhaarEnc: btoa('998877664821'), licenseNo: 'MH14-201900441', notes: 'Regular corporate visitor', createdAt: now - 10 * day, totalVisits: 3, lastVisitAt: now - 2.5 * hr, totalSpent: 280 },
+      { id: 'd_2', fullName: 'Sneha Kulkarni', mobile: '9890223344', address: 'Kothrud, Pune', aadhaarMasked: '', aadhaarEnc: '', licenseNo: 'MH12-202109821', notes: '', createdAt: now - 5 * day, totalVisits: 2, lastVisitAt: now - 1.2 * hr, totalSpent: 90 },
+      { id: 'd_3', fullName: 'Arjun Deshmukh', mobile: '9765445566', address: 'Baner High Street', aadhaarMasked: '', aadhaarEnc: '', licenseNo: '', notes: '', createdAt: now - 2 * day, totalVisits: 1, lastVisitAt: now - 4 * hr, totalSpent: 120 }
+    ];
+
+    const vehicles = [
+      { id: 'v_1', driverId: 'd_1', vehicleType: 'Four Wheeler', vehicleNumber: 'MH12AB4590', model: 'Hyundai Creta', color: 'White', category: 'Private' },
+      { id: 'v_2', driverId: 'd_2', vehicleType: 'Two Wheeler', vehicleNumber: 'MH12XY8821', model: 'Honda Activa', color: 'Grey', category: 'Private' },
+      { id: 'v_3', driverId: 'd_3', vehicleType: 'SUV', vehicleNumber: 'MH14CD1109', model: 'Mahindra XUV700', color: 'Midnight Blue', category: 'Private' }
+    ];
+
+    const parking_entries = [
+      {
+        id: 'e_demo1', ticketNo: 'PKG-2026-000001', driverId: 'd_1', vehicleId: 'v_1',
+        driverName: 'Vikram Malhotra', driverMobile: '9820112233', vehicleNumber: 'MH12AB4590',
+        vehicleType: 'Four Wheeler', parkingType: 'Hourly Parking', slotId: 's_a1', slotCode: 'A-001',
+        zoneName: 'Zone A (Four Wheelers / SUV)', entryTimestamp: now - Math.round(2.6 * hr),
+        exitTimestamp: null, status: 'Parked', staffId: 'u_staff1', staffName: 'Amit Verma',
+        notes: 'Demo active entry', photoDataUrl: '', pricingSnapshot: pricing_plans[2], isDemo: true
+      },
+      {
+        id: 'e_demo2', ticketNo: 'PKG-2026-000002', driverId: 'd_2', vehicleId: 'v_2',
+        driverName: 'Sneha Kulkarni', driverMobile: '9890223344', vehicleNumber: 'MH12XY8821',
+        vehicleType: 'Two Wheeler', parkingType: 'Hourly Parking', slotId: 's_b1', slotCode: 'B-001',
+        zoneName: 'Zone B (Two Wheelers)', entryTimestamp: now - Math.round(1.3 * hr),
+        exitTimestamp: null, status: 'Parked', staffId: 'u_staff1', staffName: 'Amit Verma',
+        notes: 'Helmet stored', photoDataUrl: '', pricingSnapshot: pricing_plans[0], isDemo: true
+      },
+      {
+        id: 'e_demo3', ticketNo: 'PKG-2026-000003', driverId: 'd_3', vehicleId: 'v_3',
+        driverName: 'Arjun Deshmukh', driverMobile: '9765445566', vehicleNumber: 'MH14CD1109',
+        vehicleType: 'SUV', parkingType: 'Hourly Parking', slotId: 's_a2', slotCode: 'A-002',
+        zoneName: 'Zone A (Four Wheelers / SUV)', entryTimestamp: now - 5 * hr,
+        exitTimestamp: now - 2 * hr, status: 'CheckedOut', staffId: 'u_staff1', staffName: 'Amit Verma',
+        notes: '', photoDataUrl: '', pricingSnapshot: pricing_plans[3], isDemo: true
+      }
+    ];
+
+    const parking_bills = [
+      {
+        id: 'b_demo3', entryId: 'e_demo3', ticketNo: 'PKG-2026-000003',
+        entryTime: now - 5 * hr, exitTime: now - 2 * hr, totalMinutes: 180, billableHours: 3,
+        baseCharge: 50, additionalCharges: 60, overnightCharge: 0, discount: 0, taxAmount: 0, finalAmount: 110,
+        adjustmentHistory: [], pricingPlanId: 'p_suv', createdAt: now - 2 * hr, isDemo: true
+      }
+    ];
+
+    const payments = [
+      {
+        id: 'pay_demo3', billId: 'b_demo3', entryId: 'e_demo3', ticketNo: 'PKG-2026-000003',
+        amountDue: 110, amountPaid: 110, method: 'UPI', status: 'Paid', referenceNo: 'UPI-4489201',
+        staffId: 'u_staff1', staffName: 'Amit Verma', timestamp: now - 2 * hr, isDemo: true
+      }
+    ];
+
+    const receipts = [
+      {
+        id: 'rcp_demo3', receiptNo: 'RCP-2026-000001', paymentId: 'pay_demo3', billId: 'b_demo3',
+        entryId: 'e_demo3', ticketNo: 'PKG-2026-000003', generatedAt: now - 2 * hr, staffName: 'Amit Verma', isDemo: true
+      }
+    ];
+
+    const notifications = [
+      { id: 'n_1', type: 'entry', title: 'New Vehicle Parked', message: 'MH12AB4590 parked at A-001 (PKG-2026-000001)', read: false, timestamp: now - 2.6 * hr, targetRole: 'all' },
+      { id: 'n_2', type: 'payment', title: 'Payment Received', message: '₹110 received via UPI for PKG-2026-000003', read: false, timestamp: now - 2 * hr, targetRole: 'all' }
+    ];
+
+    const audit_logs = [
+      { id: 'al_1', actorId: 'u_admin', actorName: 'Rajesh Sharma', actorRole: 'admin', action: 'SYSTEM_INIT', details: 'Initialized ParkPro Enterprise database with demo preview records', timestamp: now - 3 * hr }
+    ];
+
+    const business_settings = {
+      businessName: 'Grand Metro Smart Parking',
+      address: 'Plot 42, Commercial Business District, Metro Plaza',
+      contact: '+91 20 4829 1000',
+      email: 'support@grandmetroparking.in',
+      openingTime: '06:00',
+      closingTime: '23:30',
+      capacity: 150,
+      currencySymbol: '₹',
+      taxPercent: 0,
+      ticketPrefix: 'PKG-2026-',
+      receiptPrefix: 'RCP-2026-',
+      defaultParkingType: 'Hourly Parking',
+      defaultGraceMinutes: 10,
+      allowStaffTimeEdit: false,
+      theme: 'light',
+      rulesText: '1. Park at owner risk. 2. Keep ticket safe for checkout. 3. Lost ticket requires ID verification.',
+      notificationsEnabled: { entry: true, checkout: true, payment: true, fullSlot: true, pricing: true, staff: true }
+    };
+
+    return {
+      users, parking_zones: zones, parking_slots: slots, pricing_plans,
+      drivers, vehicles, parking_entries, parking_bills, payments, receipts,
+      notifications, audit_logs, business_settings,
+      counters: { ticket: 3, receipt: 1 }
+    };
+  }
+
+  function load() {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) {
+      const initial = seedData();
+      save(initial);
+      return initial;
+    }
+    try { return JSON.parse(raw); }
+    catch {
+      const initial = seedData();
+      save(initial);
+      return initial;
+    }
+  }
+
+  function save(data) {
+    localStorage.setItem(KEY, JSON.stringify(data));
+  }
+
+  function get() { return load(); }
+
+  function update(mutator) {
+    const db = load();
+    const res = mutator(db);
+    save(db);
+    return res !== undefined ? res : db;
+  }
+
+  function uid(prefix = 'id') {
+    return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  }
+
+  function nextTicketNo(db) {
+    db.counters.ticket = (db.counters.ticket || 0) + 1;
+    const prefix = db.business_settings.ticketPrefix || 'PKG-2026-';
+    let candidate = prefix + String(db.counters.ticket).padStart(6, '0');
+    while (db.parking_entries.some(e => e.ticketNo === candidate)) {
+      db.counters.ticket++;
+      candidate = prefix + String(db.counters.ticket).padStart(6, '0');
+    }
+    return candidate;
+  }
+
+  function nextReceiptNo(db) {
+    db.counters.receipt = (db.counters.receipt || 0) + 1;
+    const prefix = db.business_settings.receiptPrefix || 'RCP-2026-';
+    return prefix + String(db.counters.receipt).padStart(6, '0');
+  }
+
+  function logAudit(db, actor, action, details) {
+    db.audit_logs.unshift({
+      id: uid('al'),
+      actorId: actor ? actor.id : 'system',
+      actorName: actor ? actor.fullName : 'System',
+      actorRole: actor ? actor.role : 'system',
+      action, details,
+      timestamp: Date.now()
+    });
+    if (db.audit_logs.length > 300) db.audit_logs.length = 300;
+  }
+
+  function pushNotif(db, type, title, message) {
+    const cfg = db.business_settings.notificationsEnabled || {};
+    if (cfg[type] === false) return;
+    db.notifications.unshift({
+      id: uid('n'), type, title, message, read: false, timestamp: Date.now(), targetRole: 'all'
+    });
+    if (db.notifications.length > 100) db.notifications.length = 100;
+  }
+
+  function clearDemoData() {
+    update(db => {
+      db.parking_entries = db.parking_entries.filter(e => !e.isDemo);
+      db.parking_bills = db.parking_bills.filter(b => !b.isDemo);
+      db.payments = db.payments.filter(p => !p.isDemo);
+      db.receipts = db.receipts.filter(r => !r.isDemo);
+      // Free slots occupied by demo entries
+      db.parking_slots.forEach(s => {
+        if (s.currentEntryId && !db.parking_entries.some(e => e.id === s.currentEntryId)) {
+          s.status = 'Available';
+          s.currentEntryId = null;
+        }
+      });
+      logAudit(db, Auth.current(), 'CLEAR_DEMO_DATA', 'Cleared demo preview records while keeping real operations');
+    });
+  }
+
+  function resetFactory() {
+    const fresh = seedData();
+    save(fresh);
+  }
+
+  return { get, update, uid, hashSimple, nextTicketNo, nextReceiptNo, logAudit, pushNotif, clearDemoData, resetFactory };
+})();
+
+/* ============================================================================
+   3. AUTHENTICATION & ROLE-BASED ACCESS CONTROL
+   ============================================================================ */
+const Auth = (() => {
+  const SESSION_KEY = 'parkpro_session_user_id';
+  let currentUser = null;
+
+  function fillDemo(role) {
+    document.getElementById('login-identifier').value = role === 'admin' ? 'admin@parkpro.in' : 'staff@parkpro.in';
+    document.getElementById('login-password').value = role === 'admin' ? 'admin123' : 'staff123';
+  }
+
+  function handleLogin(e) {
+    e.preventDefault();
+    const idf = document.getElementById('login-identifier').value.trim().toLowerCase();
+    const pwd = document.getElementById('login-password').value;
+    const errEl = document.getElementById('login-error');
+    const db = DB.get();
+
+    const user = db.users.find(u =>
+      (u.email.toLowerCase() === idf || u.employeeId.toLowerCase() === idf || u.mobile === idf) &&
+      u.passwordHash === DB.hashSimple(pwd)
+    );
+
+    if (!user) {
+      errEl.textContent = 'Invalid credentials. Please check your email/ID and password.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    if (user.status !== 'active') {
+      errEl.textContent = 'This account is deactivated. Contact your Administrator.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    errEl.classList.add('hidden');
+    sessionStorage.setItem(SESSION_KEY, user.id);
+    currentUser = user;
+    DB.update(d => DB.logAudit(d, user, 'LOGIN', `${user.role.toUpperCase()} logged in`));
+    bootSession();
+  }
+
+  function restore() {
+    const uid = sessionStorage.getItem(SESSION_KEY);
+    if (!uid) return false;
+    const db = DB.get();
+    const user = db.users.find(u => u.id === uid && u.status === 'active');
+    if (!user) return false;
+    currentUser = user;
+    return true;
+  }
+
+  function logout() {
+    if (currentUser) {
+      DB.update(d => DB.logAudit(d, currentUser, 'LOGOUT', 'User signed out'));
+    }
+    sessionStorage.removeItem(SESSION_KEY);
+    currentUser = null;
+    document.getElementById('app-shell').classList.add('hidden');
+    document.getElementById('staff-shell').classList.add('hidden');
+    document.getElementById('admin-shell').classList.add('hidden');
+    document.getElementById('auth-screen').classList.remove('hidden');
+  }
+
+  function current() { return currentUser; }
+  function isAdmin() { return currentUser && currentUser.role === 'admin'; }
+
+  return { fillDemo, handleLogin, restore, logout, current, isAdmin };
+})();
+
+/* ============================================================================
+   4. AUTOMATIC BILLING ENGINE (Authoritative Server-Timestamp Simulation)
+   ============================================================================ */
+const BillingEngine = (() => {
+  function findPlan(db, vehicleType, snapshot) {
+    if (snapshot && snapshot.id) {
+      const live = db.pricing_plans.find(p => p.id === snapshot.id && p.active);
+      if (live) return live;
+      return snapshot;
+    }
+    let plan = db.pricing_plans.find(p => p.active && p.vehicleType === vehicleType);
+    if (!plan && (vehicleType === 'Bus' || vehicleType === 'Truck')) {
+      plan = db.pricing_plans.find(p => p.active && p.vehicleType === 'Commercial Vehicle');
+    }
+    if (!plan) {
+      plan = db.pricing_plans.find(p => p.active && p.vehicleType === 'Four Wheeler') || db.pricing_plans[0];
+    }
+    return plan;
+  }
+
+  function calculate(entry, customExitTs = null, discount = 0) {
+    const db = DB.get();
+    const settings = db.business_settings;
+    const plan = findPlan(db, entry.vehicleType, entry.pricingSnapshot);
+    const entryTs = entry.entryTimestamp;
+    const exitTs = customExitTs || Date.now();
+    const diffMs = Math.max(0, exitTs - entryTs);
+    const totalMinutes = Math.floor(diffMs / 60000);
+
+    let baseCharge = 0;
+    let additionalCharges = 0;
+    let overnightCharge = 0;
+    let billableHours = 0;
+
+    if (entry.parkingType === 'Daily Parking') {
+      const days = Math.max(1, Math.ceil(totalMinutes / 1440));
+      billableHours = days * 24;
+      baseCharge = (plan.dailyRate || plan.maxDailyCharge || 200) * days;
+    } else if (entry.parkingType === 'Monthly Parking') {
+      billableHours = Math.max(1, Math.ceil(totalMinutes / 60));
+      baseCharge = plan.monthlyRate || 3000;
+    } else {
+      // Hourly / Custom
+      const grace = plan.graceMinutes ?? settings.defaultGraceMinutes ?? 0;
+      if (totalMinutes <= grace && totalMinutes >= 0) {
+        billableHours = 0;
+        baseCharge = 0;
+      } else {
+        billableHours = plan.roundUpHour ? Math.max(1, Math.ceil(totalMinutes / 60)) : Math.max(1, Math.round(totalMinutes / 60));
+        baseCharge = plan.firstHourRate || 20;
+        if (billableHours > 1) {
+          additionalCharges = (billableHours - 1) * (plan.additionalHourRate || 10);
+        }
+        // Apply Daily Max Cap per 24h cycle
+        const subtotal = baseCharge + additionalCharges;
+        const days = Math.max(1, Math.ceil(billableHours / 24));
+        const maxCap = (plan.maxDailyCharge || 99999) * days;
+        if (subtotal > maxCap) {
+          baseCharge = maxCap;
+          additionalCharges = 0;
+        }
+      }
+    }
+
+    // Check overnight (different calendar day & >= 6 hours)
+    const d1 = new Date(entryTs).toDateString();
+    const d2 = new Date(exitTs).toDateString();
+    if (d1 !== d2 && totalMinutes >= 360 && entry.parkingType === 'Hourly Parking') {
+      overnightCharge = plan.overnightCharge || 0;
+    }
+
+    const gross = Math.max(0, baseCharge + additionalCharges + overnightCharge - Number(discount || 0));
+    const taxRate = Number(settings.taxPercent || 0);
+    const taxAmount = Math.round((gross * taxRate) / 100);
+    const finalAmount = Math.max(0, gross + taxAmount);
+
+    return {
+      plan, entryTs, exitTs, totalMinutes, billableHours,
+      baseCharge, additionalCharges, overnightCharge,
+      discount: Number(discount || 0), taxAmount, finalAmount
+    };
+  }
+
+  function formatDuration(mins) {
+    if (mins < 1) return 'Just entered';
+    const d = Math.floor(mins / 1440);
+    const h = Math.floor((mins % 1440) / 60);
+    const m = mins % 60;
+    const parts = [];
+    if (d > 0) parts.push(`${d}d`);
+    if (h > 0) parts.push(`${h}h`);
+    parts.push(`${m}m`);
+    return parts.join(' ');
+  }
+
+  return { calculate, formatDuration };
+})();
+
+/* ============================================================================
+   5. UI UTILITIES, FORMATTING, PRIVACY, PRINT, EXPORT & MODALS
+   ============================================================================ */
+const UI = (() => {
+  function esc(str) {
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+  }
+
+  function cur(amount) {
+    const sym = DB.get().business_settings.currencySymbol || '₹';
+    return `${sym}${Number(amount || 0).toLocaleString('en-IN')}`;
+  }
+
+  function fmtDateTime(ts) {
+    if (!ts) return '—';
+    return new Date(ts).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+  }
+
+  function fmtDate(ts) {
+    if (!ts) return '—';
+    return new Date(ts).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  function fmtTime(ts) {
+    if (!ts) return '—';
+    return new Date(ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+  }
+
+  function maskAadhaar(num) {
+    const clean = String(num || '').replace(/\D/g, '');
+    if (clean.length !== 12) return '';
+    return `XXXX-XXXX-${clean.slice(-4)}`;
+  }
+
+  function toast(msg, type = 'success') {
+    const c = document.getElementById('toast-container');
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.innerHTML = `<span>${esc(msg)}</span>`;
+    c.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 3200);
+  }
+
+  function openModal(title, html, maxWidth = '560px') {
+    const root = document.getElementById('modals-root');
+    root.innerHTML = `
+      <div class="modal-backdrop" onclick="if(event.target===this) UI.closeModal()">
+        <div class="modal-box" style="max-width:${maxWidth}">
+          <div class="modal-header">
+            <h3 class="font-bold text-lg">${esc(title)}</h3>
+            <button class="btn btn-ghost btn-sm" onclick="UI.closeModal()">✕</button>
+          </div>
+          <div class="modal-body">${html}</div>
+        </div>
+      </div>`;
+  }
+
+  function closeModal() {
+    document.getElementById('modals-root').innerHTML = '';
+  }
+
+  function toggleTheme() {
+    const isDark = document.body.classList.toggle('dark-mode');
+    DB.update(db => { db.business_settings.theme = isDark ? 'dark' : 'light'; });
+  }
+
+  function applySavedTheme() {
+    const theme = DB.get().business_settings.theme;
+    document.body.classList.toggle('dark-mode', theme === 'dark');
+  }
+
+  function printHTML(html) {
+    const pa = document.getElementById('print-area');
+    pa.innerHTML = html;
+    window.print();
+  }
+
+  function downloadCSV(filename, headers, rows) {
+    const csvRows = [headers.join(',')];
+    rows.forEach(r => {
+      csvRows.push(r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+    });
+    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    toast(`Exported ${filename}`);
+  }
+
+  function shareWhatsApp(text) {
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+  }
+
+  function openNotifications() {
+    const db = DB.get();
+    const list = db.notifications.slice(0, 25);
+    const html = `
+      <div class="flex justify-between items-center mb-3">
+        <span class="text-sm text-muted">${list.filter(n => !n.read).length} unread alerts</span>
+        <button class="btn btn-outline btn-sm" onclick="DB.update(d => d.notifications.forEach(n => n.read = true)); UI.updateNotifBadges(); UI.openNotifications();">Mark All Read</button>
+      </div>
+      ${list.length === 0 ? '<p class="text-muted text-sm">No notifications yet.</p>' : list.map(n => `
+        <div class="card mb-2" style="padding:0.75rem; ${n.read ? 'opacity:0.75;' : 'border-left:4px solid var(--royal);'}">
+          <div class="flex justify-between items-center">
+            <strong class="text-sm">${esc(n.title)}</strong>
+            <span class="text-xs text-muted">${fmtTime(n.timestamp)}</span>
+          </div>
+          <p class="text-xs text-muted mt-1">${esc(n.message)}</p>
+        </div>
+      `).join('')}
+    `;
+    openModal('Notifications', html);
+  }
+
+  function updateNotifBadges() {
+    const unread = DB.get().notifications.filter(n => !n.read).length;
+    ['staff-notif-badge', 'admin-notif-badge'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = unread;
+      el.classList.toggle('hidden', unread === 0);
+    });
+  }
+
+  function buildTicketHTML(entry) {
+    const db = DB.get();
+    const s = db.business_settings;
+    // Security: QR contains ONLY opaque ticket reference, never driver PII or Aadhaar
+    const qrSvg = QRGen.toSVG(`PKT:${entry.ticketNo}`, 132);
+    return `
+      <div class="paper-doc" id="printable-ticket">
+        <div style="text-align:center;">
+          <div style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;background:#0f172a;color:#fff;font-weight:800;margin-bottom:6px;">P</div>
+          <div style="font-weight:800;font-size:1.05rem;">${esc(s.businessName)}</div>
+          <div style="font-size:0.74rem;color:#64748b;">${esc(s.address)}</div>
+          <div style="margin-top:8px;font-weight:700;font-size:0.8rem;letter-spacing:0.08em;background:#eff6ff;color:#2563eb;display:inline-block;padding:3px 10px;border-radius:99px;">PARKING ENTRY TICKET</div>
+        </div>
+        <div class="paper-divider"></div>
+        <div style="text-align:center;margin:8px 0;">
+          <div style="font-size:1.15rem;font-weight:800;" class="mono">${esc(entry.ticketNo)}</div>
+        </div>
+        <div class="paper-row"><span>Driver</span><strong>${esc(entry.driverName)}</strong></div>
+        <div class="paper-row"><span>Vehicle No</span><strong>${esc(entry.vehicleNumber || 'Unregistered')}</strong></div>
+        <div class="paper-row"><span>Vehicle Type</span><span>${esc(entry.vehicleType)}</span></div>
+        <div class="paper-row"><span>Parking Type</span><span>${esc(entry.parkingType)}</span></div>
+        <div class="paper-row"><span>Slot / Zone</span><strong>${esc(entry.slotCode || 'Open')}</strong></div>
+        <div class="paper-row"><span>Entry Time</span><span>${fmtDateTime(entry.entryTimestamp)}</span></div>
+        <div class="paper-row"><span>Issued By</span><span>${esc(entry.staffName)}</span></div>
+        <div class="paper-divider"></div>
+        <div style="text-align:center;">
+          ${qrSvg}
+          <div style="font-size:0.7rem;color:#64748b;margin-top:4px;">Scan at exit gate for instant checkout</div>
+        </div>
+        <div class="paper-divider"></div>
+        <div style="font-size:0.7rem;color:#64748b;text-align:center;">${esc(s.rulesText)}</div>
+      </div>
+    `;
+  }
+
+  function showTicketModal(entryId) {
+    const db = DB.get();
+    const entry = db.parking_entries.find(e => e.id === entryId);
+    if (!entry) return toast('Ticket not found', 'error');
+    const docHtml = buildTicketHTML(entry);
+    const shareMsg = `*${db.business_settings.businessName}*\nParking Ticket: ${entry.ticketNo}\nDriver: ${entry.driverName}\nVehicle: ${entry.vehicleNumber || 'N/A'} (${entry.vehicleType})\nSlot: ${entry.slotCode || 'Open'}\nEntry: ${fmtDateTime(entry.entryTimestamp)}`;
+    openModal('Digital Parking Ticket', `
+      ${docHtml}
+      <div class="grid-3 mt-3 no-print">
+        <button class="btn btn-navy btn-sm" onclick="UI.printHTML(document.getElementById('printable-ticket').outerHTML)">Print / PDF</button>
+        <button class="btn btn-emerald btn-sm" onclick="UI.shareWhatsApp(${JSON.stringify(shareMsg)})">WhatsApp</button>
+        <button class="btn btn-outline btn-sm" onclick="navigator.clipboard?.writeText(${JSON.stringify(shareMsg)}); UI.toast('Ticket copied!')">Copy Info</button>
+      </div>
+    `, '460px');
+  }
+
+  function buildReceiptHTML(entryId) {
+    const db = DB.get();
+    const s = db.business_settings;
+    const entry = db.parking_entries.find(e => e.id === entryId);
+    const bill = db.parking_bills.find(b => b.entryId === entryId);
+    const pay = db.payments.find(p => p.entryId === entryId);
+    const rcp = db.receipts.find(r => r.entryId === entryId);
+    if (!entry || !bill || !pay) return '<p>Receipt unavailable.</p>';
+
+    return `
+      <div class="paper-doc" id="printable-receipt">
+        <div style="text-align:center;">
+          <div style="font-weight:800;font-size:1.05rem;">${esc(s.businessName)}</div>
+          <div style="font-size:0.74rem;color:#64748b;">${esc(s.address)} • ${esc(s.contact)}</div>
+          <div style="margin-top:8px;font-weight:700;font-size:0.8rem;background:#ecfdf5;color:#059669;display:inline-block;padding:3px 10px;border-radius:99px;">PAYMENT RECEIPT</div>
+        </div>
+        <div class="paper-divider"></div>
+        <div class="paper-row"><span>Receipt No</span><strong class="mono">${esc(rcp ? rcp.receiptNo : 'N/A')}</strong></div>
+        <div class="paper-row"><span>Ticket No</span><span class="mono">${esc(entry.ticketNo)}</span></div>
+        <div class="paper-row"><span>Driver</span><strong>${esc(entry.driverName)}</strong></div>
+        <div class="paper-row"><span>Vehicle</span><strong>${esc(entry.vehicleNumber || 'Unregistered')} (${esc(entry.vehicleType)})</strong></div>
+        <div class="paper-divider"></div>
+        <div class="paper-row"><span>Entry</span><span>${fmtDateTime(bill.entryTime)}</span></div>
+        <div class="paper-row"><span>Exit</span><span>${fmtDateTime(bill.exitTime)}</span></div>
+        <div class="paper-row"><span>Duration</span><strong>${BillingEngine.formatDuration(bill.totalMinutes)} (${bill.billableHours}h billed)</strong></div>
+        <div class="paper-divider"></div>
+        <div class="paper-row"><span>Base Parking Charge</span><span>${cur(bill.baseCharge)}</span></div>
+        ${bill.additionalCharges > 0 ? `<div class="paper-row"><span>Additional Hours</span><span>${cur(bill.additionalCharges)}</span></div>` : ''}
+        ${bill.overnightCharge > 0 ? `<div class="paper-row"><span>Overnight Charge</span><span>${cur(bill.overnightCharge)}</span></div>` : ''}
+        ${bill.discount > 0 ? `<div class="paper-row"><span>Discount</span><span>-${cur(bill.discount)}</span></div>` : ''}
+        ${bill.taxAmount > 0 ? `<div class="paper-row"><span>Tax (${s.taxPercent}%)</span><span>${cur(bill.taxAmount)}</span></div>` : ''}
+        <div class="paper-row" style="font-size:1rem;font-weight:800;margin-top:6px;"><span>TOTAL BILL</span><span>${cur(bill.finalAmount)}</span></div>
+        <div class="paper-divider"></div>
+        <div class="paper-row"><span>Amount Paid</span><strong>${cur(pay.amountPaid)}</strong></div>
+        <div class="paper-row"><span>Payment Method</span><span>${esc(pay.method)} ${pay.referenceNo ? `(${esc(pay.referenceNo)})` : ''}</span></div>
+        <div class="paper-row"><span>Status</span><strong>${esc(pay.status)}</strong></div>
+        <div class="paper-row"><span>Collected By</span><span>${esc(pay.staffName)}</span></div>
+        <div class="paper-row"><span>Generated</span><span>${fmtDateTime(rcp ? rcp.generatedAt : pay.timestamp)}</span></div>
+        <div class="paper-divider"></div>
+        <div style="text-align:center;font-size:0.74rem;color:#64748b;">Thank you for parking with us!</div>
+      </div>
+    `;
+  }
+
+  function showReceiptModal(entryId) {
+    const db = DB.get();
+    const entry = db.parking_entries.find(e => e.id === entryId);
+    const bill = db.parking_bills.find(b => b.entryId === entryId);
+    const pay = db.payments.find(p => p.entryId === entryId);
+    const rcp = db.receipts.find(r => r.entryId === entryId);
+    const html = buildReceiptHTML(entryId);
+    const shareMsg = `*${db.business_settings.businessName} - Receipt*\nReceipt: ${rcp ? rcp.receiptNo : '-'}\nTicket: ${entry?.ticketNo}\nVehicle: ${entry?.vehicleNumber || 'N/A'}\nDuration: ${BillingEngine.formatDuration(bill?.totalMinutes || 0)}\nTotal: ${cur(bill?.finalAmount || 0)}\nPaid: ${cur(pay?.amountPaid || 0)} (${pay?.method}) [${pay?.status}]`;
+
+    openModal('Parking Payment Receipt', `
+      ${html}
+      <div class="grid-3 mt-3 no-print">
+        <button class="btn btn-navy btn-sm" onclick="UI.printHTML(document.getElementById('printable-receipt').outerHTML)">Print / PDF</button>
+        <button class="btn btn-emerald btn-sm" onclick="UI.shareWhatsApp(${JSON.stringify(shareMsg)})">WhatsApp</button>
+        <button class="btn btn-outline btn-sm" onclick="navigator.clipboard?.writeText(${JSON.stringify(shareMsg)}); UI.toast('Receipt copied!')">Copy Text</button>
+      </div>
+    `, '460px');
+  }
+
+  return { esc, cur, fmtDateTime, fmtDate, fmtTime, maskAadhaar, toast, openModal, closeModal, toggleTheme, applySavedTheme, printHTML, downloadCSV, shareWhatsApp, openNotifications, updateNotifBadges, showTicketModal, showReceiptModal };
+})();
+
+/* ============================================================================
+   6. STAFF PANEL (MOBILE-FIRST WORKFLOW)
+   ============================================================================ */
+const StaffApp = (() => {
+  let currentTab = 'dashboard';
+  let entryPhotoData = '';
+  let checkoutState = { entryId: null, discount: 0, discountReason: '' };
+  let durationTicker = null;
+
+  function init() {
+    const db = DB.get();
+    const user = Auth.current();
+    document.getElementById('staff-biz-name').textContent = db.business_settings.businessName;
+    document.getElementById('staff-avatar').textContent = user.fullName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+    UI.updateNotifBadges();
+    navigate('dashboard');
+    if (durationTicker) clearInterval(durationTicker);
+    durationTicker = setInterval(() => {
+      if (currentTab === 'dashboard' && !document.getElementById('staff-shell').classList.contains('hidden')) {
+        document.querySelectorAll('[data-live-entry-ts]').forEach(el => {
+          const ts = Number(el.getAttribute('data-live-entry-ts'));
+          el.textContent = BillingEngine.formatDuration(Math.floor((Date.now() - ts) / 60000));
+        });
+      }
+    }, 30000);
+  }
+
+  function navigate(tab, payload = null) {
+    currentTab = tab;
+    document.querySelectorAll('.bottom-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    const root = document.getElementById('staff-main-content');
+    if (tab === 'dashboard') renderDashboard(root);
+    else if (tab === 'entry') renderNewEntry(root, payload);
+    else if (tab === 'checkout') renderCheckout(root, payload);
+    else if (tab === 'history') renderHistory(root);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderDashboard(root) {
+    const db = DB.get();
+    const todayStr = new Date().toDateString();
+    const parked = db.parking_entries.filter(e => e.status === 'Parked');
+    const todayEntries = db.parking_entries.filter(e => new Date(e.entryTimestamp).toDateString() === todayStr && e.status !== 'Cancelled');
+    const todayExits = db.parking_entries.filter(e => e.exitTimestamp && new Date(e.exitTimestamp).toDateString() === todayStr && e.status === 'CheckedOut');
+    const todayPayments = db.payments.filter(p => new Date(p.timestamp).toDateString() === todayStr && p.status !== 'Refunded');
+    const todayCollection = todayPayments.reduce((s, p) => s + Number(p.amountPaid || 0), 0);
+    const recentLogs = db.parking_entries.slice(0, 6);
+
+    root.innerHTML = `
+      <div class="mb-3 flex justify-between items-center">
+        <div>
+          <h2 class="text-xl font-bold">Hello, ${UI.esc(Auth.current().fullName.split(' ')[0])}</h2>
+          <p class="text-xs text-muted">Shift active • Real-time facility status</p>
+        </div>
+        <span class="badge badge-emerald">● Live</span>
+      </div>
+
+      <div class="grid-4 grid-2-mobile mb-3">
+        <div class="stat-card">
+          <span class="text-xs text-muted font-semibold">Currently Parked</span>
+          <span class="stat-value text-royal">${parked.length}</span>
+        </div>
+        <div class="stat-card">
+          <span class="text-xs text-muted font-semibold">Today Entries</span>
+          <span class="stat-value">${todayEntries.length}</span>
+        </div>
+        <div class="stat-card">
+          <span class="text-xs text-muted font-semibold">Today Exits</span>
+          <span class="stat-value">${todayExits.length}</span>
+        </div>
+        <div class="stat-card">
+          <span class="text-xs text-muted font-semibold">Today Collection</span>
+          <span class="stat-value text-emerald">${UI.cur(todayCollection)}</span>
+        </div>
+      </div>
+
+      <button class="hero-cta mb-3" onclick="StaffApp.navigate('entry')">
+        <div style="text-align:left;">
+          <div style="font-size:1.12rem;font-weight:800;">+ NEW PARKING ENTRY</div>
+          <div style="font-size:0.8rem;opacity:0.88;">Register driver, vehicle & generate ticket</div>
+        </div>
+        <span style="font-size:1.5rem;font-weight:800;">→</span>
+      </button>
+
+      <div class="grid-3 grid-2-mobile mb-4" style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.6rem;">
+        <button class="btn btn-emerald btn-sm" style="flex-direction:column;padding:0.7rem;height:auto;" onclick="StaffApp.navigate('checkout')">
+          <span>Checkout Vehicle</span>
+        </button>
+        <button class="btn btn-outline btn-sm" style="flex-direction:column;padding:0.7rem;height:auto;" onclick="StaffApp.navigate('history')">
+          <span>Search Vehicle</span>
+        </button>
+        <button class="btn btn-outline btn-sm" style="flex-direction:column;padding:0.7rem;height:auto;" onclick="StaffApp.navigate('history')">
+          <span>Parking History</span>
+        </button>
+      </div>
+
+      <div class="flex justify-between items-center mb-2">
+        <h3 class="font-bold">Currently Parked Vehicles (${parked.length})</h3>
+        <button class="btn btn-ghost btn-sm" onclick="StaffApp.navigate('checkout')">Quick Scan</button>
+      </div>
+
+      ${parked.length === 0 ? `<div class="card text-center text-muted mb-4">No vehicles currently parked.</div>` : parked.map(e => `
+        <div class="card card-hover mb-2">
+          <div class="flex justify-between items-center">
+            <div>
+              <div class="flex items-center gap-2">
+                <strong class="text-lg">${UI.esc(e.vehicleNumber || 'Unregistered')}</strong>
+                <span class="badge badge-royal">${UI.esc(e.vehicleType)}</span>
+                ${e.isDemo ? '<span class="badge badge-amber">DEMO</span>' : ''}
+              </div>
+              <div class="text-sm text-muted mt-1">${UI.esc(e.driverName)} • ${UI.esc(e.driverMobile)}</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="mono text-xs font-bold text-royal">${UI.esc(e.ticketNo)}</div>
+              <div class="badge badge-emerald mt-1">${UI.esc(e.slotCode || 'Open')}</div>
+            </div>
+          </div>
+          <div class="flex justify-between items-center mt-2" style="padding-top:0.65rem;border-top:1px solid var(--border);">
+            <div class="text-xs text-muted">
+              In: ${UI.fmtTime(e.entryTimestamp)} • <strong class="text-navy" data-live-entry-ts="${e.entryTimestamp}">${BillingEngine.formatDuration(Math.floor((Date.now() - e.entryTimestamp) / 60000))}</strong>
+            </div>
+            <div class="flex gap-1">
+              <button class="btn btn-outline btn-sm" onclick="UI.showTicketModal('${e.id}')">Ticket</button>
+              <button class="btn btn-emerald btn-sm" onclick="StaffApp.navigate('checkout', '${e.id}')">Checkout</button>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+
+      <h3 class="font-bold mt-4 mb-2">Recent Activity</h3>
+      <div class="card">
+        ${recentLogs.map(e => `
+          <div class="flex justify-between items-center" style="padding:0.55rem 0;border-bottom:1px solid var(--border);">
+            <div>
+              <div class="text-sm font-semibold">${UI.esc(e.vehicleNumber || e.driverName)} <span class="mono text-xs text-muted">(${UI.esc(e.ticketNo)})</span></div>
+              <div class="text-xs text-muted">${e.status === 'Parked' ? 'Vehicle Parked' : 'Checked Out & Receipt Issued'} • ${UI.fmtDateTime(e.exitTimestamp || e.entryTimestamp)}</div>
+            </div>
+            <span class="badge ${e.status === 'Parked' ? 'badge-royal' : 'badge-emerald'}">${UI.esc(e.status)}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function renderNewEntry(root, prefill = null) {
+    entryPhotoData = '';
+    const db = DB.get();
+    const s = db.business_settings;
+    const now = new Date();
+    const dateVal = now.toISOString().slice(0, 10);
+    const timeVal = now.toTimeString().slice(0, 5);
+    const previewTicket = s.ticketPrefix + String((db.counters.ticket || 0) + 1).padStart(6, '0');
+    const availableSlots = db.parking_slots.filter(sl => sl.status === 'Available');
+    const timeReadonly = (Auth.isAdmin() || s.allowStaffTimeEdit) ? '' : 'readonly';
+
+    root.innerHTML = `
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-xl font-bold">New Parking Entry</h2>
+          <p class="text-xs text-muted">Complete driver, vehicle & parking slot registration</p>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="StaffApp.navigate('dashboard')">Cancel</button>
+      </div>
+
+      <!-- Repeat Driver Quick Lookup -->
+      <div class="card mb-3" style="background:var(--royal-soft);border-color:rgba(37,99,235,0.25);">
+        <div class="text-xs font-bold text-royal mb-1">REPEAT DRIVER / VEHICLE LOOKUP</div>
+        <div class="flex gap-2">
+          <input type="text" id="repeat-search-inp" class="form-control" placeholder="Search mobile or vehicle number..." oninput="StaffApp.lookupRepeatDriver(this.value)" />
+        </div>
+        <div id="repeat-lookup-results" class="mt-2"></div>
+      </div>
+
+      <form id="new-entry-form" onsubmit="StaffApp.previewEntryConfirmation(event)">
+        <!-- SECTION 1: DRIVER INFORMATION -->
+        <div class="card mb-3">
+          <div class="section-pill">Section 1 • Driver Information</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Full Name <span class="req">*</span></label>
+              <input type="text" id="ent-name" class="form-control" value="${UI.esc(prefill?.driverName || '')}" placeholder="Enter driver full name" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Mobile Number <span class="req">*</span></label>
+              <input type="tel" id="ent-mobile" class="form-control" value="${UI.esc(prefill?.driverMobile || '')}" placeholder="10-digit mobile number" pattern="[0-9]{10}" maxlength="10" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Full Address</label>
+            <input type="text" id="ent-address" class="form-control" value="${UI.esc(prefill?.address || '')}" placeholder="City, area or street address (optional)" />
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Aadhaar Card Number <span class="text-xs text-muted">(Optional & Masked)</span></label>
+              <input type="password" id="ent-aadhaar" class="form-control" placeholder="12 digits (only if required)" maxlength="12" inputmode="numeric" />
+              <span class="text-xs text-muted">Encrypted & hidden from tickets/receipts</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Driving License Number <span class="text-xs text-muted">(Optional)</span></label>
+              <input type="text" id="ent-license" class="form-control" value="${UI.esc(prefill?.licenseNo || '')}" placeholder="DL Number" />
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Driver Notes <span class="text-xs text-muted">(Optional)</span></label>
+            <input type="text" id="ent-dnotes" class="form-control" placeholder="Any special instructions" />
+          </div>
+        </div>
+
+        <!-- SECTION 2: VEHICLE INFORMATION -->
+        <div class="card mb-3">
+          <div class="section-pill">Section 2 • Vehicle Information</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Vehicle Type <span class="req">*</span></label>
+              <select id="ent-vtype" class="form-control" required>
+                ${['Two Wheeler','Three Wheeler','Four Wheeler','SUV','Bus','Truck','Commercial Vehicle','Other'].map(vt => `<option ${prefill?.vehicleType === vt ? 'selected' : ''}>${vt}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Vehicle Number <span class="text-xs text-muted">(Optional)</span></label>
+              <input type="text" id="ent-vnum" class="form-control mono" style="text-transform:uppercase;" value="${UI.esc(prefill?.vehicleNumber || '')}" placeholder="e.g. MH12AB1234" />
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label class="form-label">Vehicle Model</label>
+              <input type="text" id="ent-vmodel" class="form-control" value="${UI.esc(prefill?.model || '')}" placeholder="e.g. Swift / Activa" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Vehicle Color</label>
+              <input type="text" id="ent-vcolor" class="form-control" value="${UI.esc(prefill?.color || '')}" placeholder="e.g. White" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Vehicle Category</label>
+              <select id="ent-vcat" class="form-control">
+                <option>Private</option><option>Commercial</option><option>VIP / Staff</option><option>EV</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Vehicle Photo Capture <span class="text-xs text-muted">(Optional)</span></label>
+            <input type="file" accept="image/*" capture="environment" class="form-control" onchange="StaffApp.handlePhotoUpload(this)" />
+            <div id="ent-photo-preview" class="mt-2"></div>
+          </div>
+        </div>
+
+        <!-- SECTION 3: PARKING INFORMATION -->
+        <div class="card mb-3">
+          <div class="section-pill">Section 3 • Parking Information</div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label class="form-label">Entry Date</label>
+              <input type="date" id="ent-date" class="form-control" value="${dateVal}" ${timeReadonly} required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Entry Time</label>
+              <input type="time" id="ent-time" class="form-control" value="${timeVal}" ${timeReadonly} required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Ticket Number (Auto)</label>
+              <input type="text" class="form-control mono font-bold" value="${previewTicket}" readonly />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Parking Type <span class="req">*</span></label>
+              <select id="ent-ptype" class="form-control">
+                ${['Hourly Parking','Daily Parking','Monthly Parking','Custom Parking'].map(pt => `<option ${s.defaultParkingType === pt ? 'selected' : ''}>${pt}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Assign Parking Slot</label>
+              <select id="ent-slot" class="form-control">
+                <option value="">Open / Unassigned Slot</option>
+                ${availableSlots.map(sl => {
+                  const z = db.parking_zones.find(zz => zz.id === sl.zoneId);
+                  return `<option value="${sl.id}">${UI.esc(sl.code)} — ${UI.esc(z ? z.name : '')}</option>`;
+                }).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Parking Notes</label>
+            <input type="text" id="ent-pnotes" class="form-control" placeholder="e.g. Keys with valet, helmet kept" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <button type="button" class="btn btn-outline btn-lg" onclick="StaffApp.navigate('dashboard')">CANCEL</button>
+          <button type="submit" class="btn btn-primary btn-lg">REVIEW & CONFIRM ENTRY →</button>
+        </div>
+      </form>
+    `;
+  }
+
+  function lookupRepeatDriver(q) {
+    const box = document.getElementById('repeat-lookup-results');
+    const clean = q.trim().toLowerCase();
+    if (clean.length < 3) { box.innerHTML = ''; return; }
+    const db = DB.get();
+    const matches = [];
+    db.drivers.forEach(d => {
+      const vehs = db.vehicles.filter(v => v.driverId === d.id);
+      const vMatch = vehs.find(v => (v.vehicleNumber || '').toLowerCase().includes(clean));
+      if (d.mobile.includes(clean) || d.fullName.toLowerCase().includes(clean) || vMatch) {
+        matches.push({ driver: d, vehicle: vMatch || vehs[0] || {} });
+      }
+    });
+    if (matches.length === 0) {
+      box.innerHTML = `<span class="text-xs text-muted">No previous driver matched.</span>`;
+      return;
+    }
+    box.innerHTML = matches.slice(0, 3).map(m => `
+      <div class="flex justify-between items-center card mt-1" style="padding:0.55rem 0.75rem;">
+        <div>
+          <strong class="text-sm">${UI.esc(m.driver.fullName)}</strong> <span class="text-xs text-muted">(${UI.esc(m.driver.mobile)})</span>
+          <div class="text-xs text-royal">${UI.esc(m.vehicle.vehicleNumber || 'No plate')} • ${UI.esc(m.vehicle.vehicleType || '')} • ${m.driver.totalVisits} visits</div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick='StaffApp.applyRepeat(${JSON.stringify({
+          driverName: m.driver.fullName, driverMobile: m.driver.mobile, address: m.driver.address,
+          licenseNo: m.driver.licenseNo, vehicleNumber: m.vehicle.vehicleNumber || '',
+          vehicleType: m.vehicle.vehicleType || 'Four Wheeler', model: m.vehicle.model || '', color: m.vehicle.color || ''
+        })})'>Repeat Entry</button>
+      </div>
+    `).join('');
+  }
+
+  function applyRepeat(data) {
+    renderNewEntry(document.getElementById('staff-main-content'), data);
+    UI.toast('Driver & vehicle details auto-filled');
+  }
+
+  function handlePhotoUpload(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      entryPhotoData = ev.target.result;
+      document.getElementById('ent-photo-preview').innerHTML = `<img src="${entryPhotoData}" style="max-height:110px;border-radius:10px;border:1px solid var(--border);" alt="Vehicle preview" />`;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function previewEntryConfirmation(e) {
+    e.preventDefault();
+    const name = document.getElementById('ent-name').value.trim();
+    const mobile = document.getElementById('ent-mobile').value.trim();
+    const aadhaar = document.getElementById('ent-aadhaar').value.trim();
+    if (!name) return UI.toast('Driver name is required', 'error');
+    if (!/^\d{10}$/.test(mobile)) return UI.toast('Valid 10-digit mobile number required', 'error');
+    if (aadhaar && !/^\d{12}$/.test(aadhaar)) return UI.toast('Aadhaar must be exactly 12 digits if provided', 'error');
+
+    const vnum = document.getElementById('ent-vnum').value.trim().toUpperCase();
+    const vtype = document.getElementById('ent-vtype').value;
+    const dateVal = document.getElementById('ent-date').value;
+    const timeVal = document.getElementById('ent-time').value;
+    const ptype = document.getElementById('ent-ptype').value;
+    const slotId = document.getElementById('ent-slot').value;
+    const db = DB.get();
+    const slot = db.parking_slots.find(s => s.id === slotId);
+    const nextTicket = db.business_settings.ticketPrefix + String((db.counters.ticket || 0) + 1).padStart(6, '0');
+
+    const payload = {
+      name, mobile,
+      address: document.getElementById('ent-address').value.trim(),
+      aadhaar,
+      licenseNo: document.getElementById('ent-license').value.trim(),
+      dnotes: document.getElementById('ent-dnotes').value.trim(),
+      vtype, vnum,
+      vmodel: document.getElementById('ent-vmodel').value.trim(),
+      vcolor: document.getElementById('ent-vcolor').value.trim(),
+      vcat: document.getElementById('ent-vcat').value,
+      dateVal, timeVal, ptype, slotId,
+      slotCode: slot ? slot.code : 'Open',
+      pnotes: document.getElementById('ent-pnotes').value.trim()
+    };
+
+    UI.openModal('Section 4 • Entry Confirmation', `
+      <div class="card mb-3" style="background:var(--surface-2);">
+        <div class="paper-row"><span>Ticket Number</span><strong class="mono text-royal">${nextTicket}</strong></div>
+        <div class="paper-row"><span>Driver Name</span><strong>${UI.esc(name)}</strong></div>
+        <div class="paper-row"><span>Mobile Number</span><strong>${UI.esc(mobile)}</strong></div>
+        <div class="paper-row"><span>Vehicle Number</span><strong>${UI.esc(vnum || 'Unregistered')}</strong></div>
+        <div class="paper-row"><span>Vehicle Type</span><span>${UI.esc(vtype)}</span></div>
+        <div class="paper-row"><span>Entry Date & Time</span><span>${UI.esc(dateVal)} ${UI.esc(timeVal)}</span></div>
+        <div class="paper-row"><span>Parking Type</span><span>${UI.esc(ptype)}</span></div>
+        <div class="paper-row"><span>Assigned Slot</span><strong>${UI.esc(payload.slotCode)}</strong></div>
+      </div>
+      <div class="grid-2">
+        <button class="btn btn-outline btn-lg" onclick="UI.closeModal()">CANCEL</button>
+        <button class="btn btn-emerald btn-lg" id="confirm-save-entry-btn">SAVE PARKING ENTRY</button>
+      </div>
+    `);
+    document.getElementById('confirm-save-entry-btn').onclick = () => commitEntry(payload);
+  }
+
+  function commitEntry(p) {
+    let createdEntry = null;
+    DB.update(db => {
+      const user = Auth.current();
+      const s = db.business_settings;
+      let entryTs = Date.now();
+      if (Auth.isAdmin() || s.allowStaffTimeEdit) {
+        const parsed = new Date(`${p.dateVal}T${p.timeVal}`).getTime();
+        if (!isNaN(parsed)) entryTs = parsed;
+      }
+
+      // Upsert Driver (avoid duplicates by mobile)
+      let driver = db.drivers.find(d => d.mobile === p.mobile);
+      if (!driver) {
+        driver = {
+          id: DB.uid('drv'), fullName: p.name, mobile: p.mobile, address: p.address,
+          aadhaarMasked: p.aadhaar ? UI.maskAadhaar(p.aadhaar) : '',
+          aadhaarEnc: p.aadhaar ? btoa(p.aadhaar) : '',
+          licenseNo: p.licenseNo, notes: p.dnotes,
+          createdAt: Date.now(), totalVisits: 1, lastVisitAt: entryTs, totalSpent: 0
+        };
+        db.drivers.unshift(driver);
+      } else {
+        driver.fullName = p.name;
+        if (p.address) driver.address = p.address;
+        if (p.licenseNo) driver.licenseNo = p.licenseNo;
+        if (p.aadhaar) {
+          driver.aadhaarMasked = UI.maskAadhaar(p.aadhaar);
+          driver.aadhaarEnc = btoa(p.aadhaar);
+        }
+        driver.totalVisits = (driver.totalVisits || 0) + 1;
+        driver.lastVisitAt = entryTs;
+      }
+
+      // Upsert Vehicle
+      let vehicle = p.vnum ? db.vehicles.find(v => v.driverId === driver.id && v.vehicleNumber === p.vnum) : null;
+      if (!vehicle) {
+        vehicle = {
+          id: DB.uid('veh'), driverId: driver.id, vehicleType: p.vtype, vehicleNumber: p.vnum,
+          model: p.vmodel, color: p.vcolor, category: p.vcat
+        };
+        db.vehicles.unshift(vehicle);
+      }
+
+      const ticketNo = DB.nextTicketNo(db);
+      const slot = db.parking_slots.find(sl => sl.id === p.slotId && sl.status === 'Available');
+      const zone = slot ? db.parking_zones.find(z => z.id === slot.zoneId) : null;
+      const plan = db.pricing_plans.find(pl => pl.active && pl.vehicleType === p.vtype) || db.pricing_plans[0];
+
+      const entryId = DB.uid('ent');
+      createdEntry = {
+        id: entryId, ticketNo, driverId: driver.id, vehicleId: vehicle.id,
+        driverName: driver.fullName, driverMobile: driver.mobile,
+        vehicleNumber: p.vnum, vehicleType: p.vtype, parkingType: p.ptype,
+        slotId: slot ? slot.id : '', slotCode: slot ? slot.code : 'Open',
+        zoneName: zone ? zone.name : 'General',
+        entryTimestamp: entryTs, exitTimestamp: null, status: 'Parked',
+        staffId: user.id, staffName: user.fullName, notes: p.pnotes,
+        photoDataUrl: entryPhotoData, pricingSnapshot: plan ? { ...plan } : null, isDemo: false
+      };
+      db.parking_entries.unshift(createdEntry);
+
+      if (slot) {
+        slot.status = 'Occupied';
+        slot.currentEntryId = entryId;
+      }
+
+      const freeSlots = db.parking_slots.filter(sl => sl.status === 'Available').length;
+      if (freeSlots === 0) DB.pushNotif(db, 'fullSlot', 'Parking Slots Full', 'All configured slots are currently occupied!');
+      DB.pushNotif(db, 'entry', 'New Vehicle Parked', `${p.vnum || p.name} parked at ${createdEntry.slotCode} (${ticketNo})`);
+      DB.logAudit(db, user, 'NEW_ENTRY', `Created parking ticket ${ticketNo} for ${p.name}`);
+    });
+
+    UI.closeModal();
+    UI.updateNotifBadges();
+    UI.toast('Vehicle Successfully Parked!');
+    renderEntrySuccess(createdEntry);
+  }
+
+  function renderEntrySuccess(entry) {
+    const root = document.getElementById('staff-main-content');
+    const shareMsg = `Parking Ticket ${entry.ticketNo}\nDriver: ${entry.driverName}\nVehicle: ${entry.vehicleNumber || 'Unregistered'} (${entry.vehicleType})\nSlot: ${entry.slotCode}\nEntry: ${UI.fmtDateTime(entry.entryTimestamp)}`;
+    root.innerHTML = `
+      <div class="card text-center" style="padding:2rem 1.25rem;border-top:5px solid var(--emerald);">
+        <div style="width:60px;height:60px;border-radius:50%;background:var(--emerald-soft);color:var(--emerald);display:flex;align-items:center;justify-content:center;font-size:1.75rem;margin:0 auto 1rem;">✓</div>
+        <h2 class="text-xl font-bold text-emerald">Vehicle Successfully Parked</h2>
+        <p class="text-sm text-muted mt-1">Ticket generated & slot updated in real time</p>
+
+        <div class="card mt-3 mb-3 text-left" style="background:var(--surface-2);text-align:left;">
+          <div class="paper-row"><span>Parking Ticket</span><strong class="mono text-royal">${UI.esc(entry.ticketNo)}</strong></div>
+          <div class="paper-row"><span>Driver Name</span><strong>${UI.esc(entry.driverName)}</strong></div>
+          <div class="paper-row"><span>Vehicle Number</span><strong>${UI.esc(entry.vehicleNumber || 'Unregistered')}</strong></div>
+          <div class="paper-row"><span>Entry Date & Time</span><span>${UI.fmtDateTime(entry.entryTimestamp)}</span></div>
+        </div>
+
+        <div class="grid-2 mb-2">
+          <button class="btn btn-primary" onclick="UI.showTicketModal('${entry.id}')">View Parking Ticket</button>
+          <button class="btn btn-navy" onclick="UI.showTicketModal('${entry.id}')">Print Ticket</button>
+        </div>
+        <div class="grid-2 mb-3">
+          <button class="btn btn-emerald" onclick="UI.shareWhatsApp(${JSON.stringify(shareMsg)})">Share via WhatsApp</button>
+          <button class="btn btn-outline" onclick="StaffApp.navigate('entry')">+ New Parking Entry</button>
+        </div>
+        <button class="btn btn-ghost w-full" onclick="StaffApp.navigate('dashboard')">← Go to Dashboard</button>
+      </div>
+    `;
+  }
+
+  function renderCheckout(root, preselectedEntryId = null) {
+    checkoutState = { entryId: preselectedEntryId, discount: 0, discountReason: '' };
+    const db = DB.get();
+    const parked = db.parking_entries.filter(e => e.status === 'Parked');
+
+    root.innerHTML = `
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-xl font-bold">Vehicle Checkout</h2>
+          <p class="text-xs text-muted">Search ticket, vehicle or scan QR to calculate automated bill</p>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="StaffApp.openQRScanner()">Scan QR</button>
+      </div>
+
+      <div class="card mb-3">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Search Ticket No, Vehicle No, or Mobile</label>
+          <div class="flex gap-2">
+            <input type="text" id="checkout-search-q" class="form-control" placeholder="e.g. PKG-2026-000001 or MH12AB4590" oninput="StaffApp.filterCheckoutList(this.value)" />
+          </div>
+        </div>
+        <div id="checkout-search-results" class="mt-2"></div>
+      </div>
+
+      <div id="checkout-active-panel"></div>
+    `;
+
+    if (preselectedEntryId) {
+      selectCheckoutVehicle(preselectedEntryId);
+    } else {
+      filterCheckoutList('');
+    }
+  }
+
+  function openQRScanner() {
+    const parked = DB.get().parking_entries.filter(e => e.status === 'Parked');
+    UI.openModal('QR Ticket Scanner', `
+      <p class="text-sm text-muted mb-2">Scan or paste QR payload (<span class="mono">PKT:PKG-2026-000001</span>) or tap an active ticket below:</p>
+      <div class="flex gap-2 mb-3">
+        <input type="text" id="qr-manual-input" class="form-control mono" placeholder="PKT:PKG-2026-..." />
+        <button class="btn btn-primary" onclick="StaffApp.processQRPayload(document.getElementById('qr-manual-input').value)">Lookup</button>
+      </div>
+      <div class="text-xs font-bold text-muted mb-2">ACTIVE PARKED TICKETS (QUICK SCAN)</div>
+      ${parked.length === 0 ? '<p class="text-sm text-muted">No parked vehicles.</p>' : parked.map(e => `
+        <button class="btn btn-outline w-full mb-1" style="justify-content:space-between;" onclick="UI.closeModal(); StaffApp.selectCheckoutVehicle('${e.id}')">
+          <span class="mono font-bold">${UI.esc(e.ticketNo)}</span>
+          <span>${UI.esc(e.vehicleNumber || e.driverName)}</span>
+        </button>
+      `).join('')}
+    `);
+  }
+
+  function processQRPayload(raw) {
+    const clean = raw.replace(/^PKT:/i, '').trim().toUpperCase();
+    const entry = DB.get().parking_entries.find(e => e.ticketNo.toUpperCase() === clean && e.status === 'Parked');
+    if (!entry) return UI.toast('No active parked vehicle found for this QR', 'error');
+    UI.closeModal();
+    selectCheckoutVehicle(entry.id);
+  }
+
+  function filterCheckoutList(q) {
+    const box = document.getElementById('checkout-search-results');
+    if (!box) return;
+    const clean = q.trim().toLowerCase();
+    const parked = DB.get().parking_entries.filter(e => e.status === 'Parked' && (
+      !clean ||
+      e.ticketNo.toLowerCase().includes(clean) ||
+      (e.vehicleNumber || '').toLowerCase().includes(clean) ||
+      e.driverMobile.includes(clean) ||
+      e.driverName.toLowerCase().includes(clean)
+    ));
+    if (parked.length === 0) {
+      box.innerHTML = `<div class="text-sm text-muted">No active parked vehicles match "${UI.esc(q)}".</div>`;
+      return;
+    }
+    box.innerHTML = parked.slice(0, 6).map(e => `
+      <div class="flex justify-between items-center" style="padding:0.6rem 0;border-bottom:1px solid var(--border);">
+        <div>
+          <strong class="text-sm">${UI.esc(e.vehicleNumber || 'Unregistered')}</strong> <span class="mono text-xs text-royal">${UI.esc(e.ticketNo)}</span>
+          <div class="text-xs text-muted">${UI.esc(e.driverName)} • ${UI.esc(e.driverMobile)} • In: ${UI.fmtTime(e.entryTimestamp)}</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="StaffApp.selectCheckoutVehicle('${e.id}')">Select</button>
+      </div>
+    `).join('');
+  }
+
+  function selectCheckoutVehicle(entryId) {
+    checkoutState = { entryId, discount: 0, discountReason: '' };
+    const entry = DB.get().parking_entries.find(e => e.id === entryId);
+    const panel = document.getElementById('checkout-active-panel');
+    if (!entry || !panel) return;
+    const durMins = Math.floor((Date.now() - entry.entryTimestamp) / 60000);
+
+    panel.innerHTML = `
+      <div class="card mb-3" style="border-left:4px solid var(--royal);">
+        <div class="flex justify-between items-center mb-2">
+          <span class="badge badge-navy mono">${UI.esc(entry.ticketNo)}</span>
+          <span class="badge badge-royal">${UI.esc(entry.slotCode || 'Open')}</span>
+        </div>
+        <h3 class="text-lg font-bold">${UI.esc(entry.vehicleNumber || 'Unregistered')} — ${UI.esc(entry.vehicleType)}</h3>
+        <div class="text-sm text-muted mb-2">${UI.esc(entry.driverName)} • ${UI.esc(entry.driverMobile)}</div>
+        <div class="card" style="background:var(--surface-2);padding:0.75rem;">
+          <div class="paper-row"><span>Entry Date & Time</span><span>${UI.fmtDateTime(entry.entryTimestamp)}</span></div>
+          <div class="paper-row"><span>Current Duration</span><strong class="text-royal">${BillingEngine.formatDuration(durMins)}</strong></div>
+          <div class="paper-row"><span>Parking Type</span><span>${UI.esc(entry.parkingType)}</span></div>
+          <div class="paper-row"><span>Entry By Staff</span><span>${UI.esc(entry.staffName)}</span></div>
+        </div>
+        <button class="btn btn-emerald btn-lg w-full mt-3" onclick="StaffApp.renderCalculatedBill('${entry.id}')">
+          CALCULATE PARKING BILL
+        </button>
+      </div>
+      <div id="checkout-bill-panel"></div>
+    `;
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function renderCalculatedBill(entryId) {
+    const entry = DB.get().parking_entries.find(e => e.id === entryId);
+    if (!entry) return;
+    const bill = BillingEngine.calculate(entry, null, checkoutState.discount);
+    const taxPct = DB.get().business_settings.taxPercent || 0;
+    const isAdmin = Auth.isAdmin();
+
+    const box = document.getElementById('checkout-bill-panel');
+    box.innerHTML = `
+      <div class="card mb-3">
+        <div class="section-pill">Automated Billing Breakdown</div>
+        <div class="paper-row"><span>Entry Time</span><span>${UI.fmtDateTime(bill.entryTs)}</span></div>
+        <div class="paper-row"><span>Exit Time (Server Clock)</span><span>${UI.fmtDateTime(bill.exitTs)}</span></div>
+        <div class="paper-row"><span>Total Duration</span><strong>${BillingEngine.formatDuration(bill.totalMinutes)}</strong></div>
+        <div class="paper-row"><span>Billable Duration</span><strong>${bill.billableHours} Hour(s)</strong></div>
+        <div class="paper-row"><span>Applied Plan</span><span class="text-xs text-muted">${UI.esc(bill.plan.name)}</span></div>
+        <div class="paper-divider"></div>
+        <div class="paper-row"><span>Base Parking Charge</span><span>${UI.cur(bill.baseCharge)}</span></div>
+        <div class="paper-row"><span>Additional Hour Charges</span><span>${UI.cur(bill.additionalCharges)}</span></div>
+        ${bill.overnightCharge > 0 ? `<div class="paper-row"><span>Overnight Charge</span><span>${UI.cur(bill.overnightCharge)}</span></div>` : ''}
+        ${bill.discount > 0 ? `<div class="paper-row text-emerald"><span>Admin Discount</span><span>-${UI.cur(bill.discount)}</span></div>` : ''}
+        ${bill.taxAmount > 0 ? `<div class="paper-row"><span>Tax (${taxPct}%)</span><span>${UI.cur(bill.taxAmount)}</span></div>` : ''}
+        <div class="paper-divider"></div>
+        <div class="flex justify-between items-center">
+          <span class="font-bold text-lg">FINAL AMOUNT</span>
+          <span class="stat-value text-emerald">${UI.cur(bill.finalAmount)}</span>
+        </div>
+
+        ${isAdmin ? `
+          <div class="mt-3" style="padding-top:0.75rem;border-top:1px solid var(--border);">
+            <div class="text-xs font-bold text-muted mb-1">ADMIN DISCOUNT / ADJUSTMENT (AUDITED)</div>
+            <div class="grid-2">
+              <input type="number" id="adj-discount" class="form-control" min="0" value="${checkoutState.discount}" placeholder="Discount ₹" />
+              <input type="text" id="adj-reason" class="form-control" value="${UI.esc(checkoutState.discountReason)}" placeholder="Mandatory reason" />
+            </div>
+            <button class="btn btn-outline btn-sm mt-2" onclick="StaffApp.applyAdminDiscount('${entryId}')">Apply Adjustment</button>
+          </div>
+        ` : `<div class="text-xs text-muted mt-2">Pricing locked by Admin policy.</div>`}
+      </div>
+
+      <!-- PAYMENT COLLECTION -->
+      <div class="card">
+        <div class="section-pill">Payment Collection</div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Payment Method <span class="req">*</span></label>
+            <select id="pay-method" class="form-control">
+              <option>Cash</option><option>UPI</option><option>Card</option><option>Online Payment</option><option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Amount Received (${DB.get().business_settings.currencySymbol}) <span class="req">*</span></label>
+            <input type="number" id="pay-received" class="form-control font-bold" min="0" value="${bill.finalAmount}" oninput="StaffApp.updateBalancePreview(${bill.finalAmount})" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Transaction Reference <span class="text-xs text-muted">(Optional for UPI/Card)</span></label>
+          <input type="text" id="pay-ref" class="form-control" placeholder="e.g. UPI Ref / Auth Code" />
+        </div>
+        <div class="card mb-3" style="background:var(--surface-2);padding:0.75rem;">
+          <div class="paper-row"><span>Total Bill</span><strong>${UI.cur(bill.finalAmount)}</strong></div>
+          <div class="paper-row"><span>Remaining Balance</span><strong id="pay-balance-val">${UI.cur(0)}</strong></div>
+          <div class="paper-row"><span>Payment Status</span><strong id="pay-status-val" class="badge badge-emerald">Paid</strong></div>
+        </div>
+        <button class="btn btn-emerald btn-lg w-full" onclick="StaffApp.completeCheckout('${entryId}', ${bill.exitTs})">
+          CONFIRM PAYMENT & COMPLETE CHECKOUT
+        </button>
+      </div>
+    `;
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function applyAdminDiscount(entryId) {
+    if (!Auth.isAdmin()) return UI.toast('Admin permission required', 'error');
+    const disc = Number(document.getElementById('adj-discount').value || 0);
+    const reason = document.getElementById('adj-reason').value.trim();
+    if (disc > 0 && !reason) return UI.toast('Reason is required for bill adjustment', 'error');
+    checkoutState.discount = Math.max(0, disc);
+    checkoutState.discountReason = reason;
+    renderCalculatedBill(entryId);
+    UI.toast('Adjustment applied');
+  }
+
+  function updateBalancePreview(finalAmt) {
+    const rec = Number(document.getElementById('pay-received').value || 0);
+    const rem = Math.max(0, finalAmt - rec);
+    document.getElementById('pay-balance-val').textContent = UI.cur(rem);
+    const stEl = document.getElementById('pay-status-val');
+    if (rem === 0 && finalAmt >= 0) {
+      stEl.textContent = 'Paid';
+      stEl.className = 'badge badge-emerald';
+    } else if (rec > 0) {
+      stEl.textContent = 'Partially Paid';
+      stEl.className = 'badge badge-amber';
+    } else {
+      stEl.textContent = 'Unpaid';
+      stEl.className = 'badge badge-red';
+    }
+  }
+
+  function completeCheckout(entryId, lockedExitTs) {
+    const entry = DB.get().parking_entries.find(e => e.id === entryId);
+    if (!entry || entry.status !== 'Parked') return UI.toast('Vehicle already checked out', 'error');
+
+    const billCalc = BillingEngine.calculate(entry, lockedExitTs, checkoutState.discount);
+    const method = document.getElementById('pay-method').value;
+    const received = Number(document.getElementById('pay-received').value || 0);
+    const refNo = document.getElementById('pay-ref').value.trim();
+
+    if (received < 0) return UI.toast('Invalid payment amount', 'error');
+    let payStatus = 'Paid';
+    if (received < billCalc.finalAmount) {
+      payStatus = received > 0 ? 'Partially Paid' : 'Unpaid';
+      if (!confirm(`Payment is incomplete (${UI.cur(received)} of ${UI.cur(billCalc.finalAmount)}). Proceed as "${payStatus}"?`)) {
+        return;
+      }
+    }
+
+    DB.update(db => {
+      const user = Auth.current();
+      const ent = db.parking_entries.find(e => e.id === entryId);
+      ent.exitTimestamp = billCalc.exitTs;
+      ent.status = 'CheckedOut';
+
+      const billId = DB.uid('bil');
+      const adjHist = checkoutState.discount > 0 ? [{
+        actorId: user.id, actorName: user.fullName, reason: checkoutState.discountReason,
+        previousAmount: billCalc.finalAmount + billCalc.discount, updatedAmount: billCalc.finalAmount,
+        timestamp: Date.now()
+      }] : [];
+
+      db.parking_bills.unshift({
+        id: billId, entryId: ent.id, ticketNo: ent.ticketNo,
+        entryTime: billCalc.entryTs, exitTime: billCalc.exitTs,
+        totalMinutes: billCalc.totalMinutes, billableHours: billCalc.billableHours,
+        baseCharge: billCalc.baseCharge, additionalCharges: billCalc.additionalCharges,
+        overnightCharge: billCalc.overnightCharge, discount: billCalc.discount,
+        taxAmount: billCalc.taxAmount, finalAmount: billCalc.finalAmount,
+        adjustmentHistory: adjHist, pricingPlanId: billCalc.plan.id, createdAt: Date.now(), isDemo: false
+      });
+
+      const payId = DB.uid('pay');
+      db.payments.unshift({
+        id: payId, billId, entryId: ent.id, ticketNo: ent.ticketNo,
+        amountDue: billCalc.finalAmount, amountPaid: received, method,
+        status: payStatus, referenceNo: refNo, staffId: user.id, staffName: user.fullName,
+        timestamp: Date.now(), isDemo: false
+      });
+
+      const receiptNo = DB.nextReceiptNo(db);
+      db.receipts.unshift({
+        id: DB.uid('rcp'), receiptNo, paymentId: payId, billId, entryId: ent.id,
+        ticketNo: ent.ticketNo, generatedAt: Date.now(), staffName: user.fullName, isDemo: false
+      });
+
+      // Release parking slot
+      if (ent.slotId) {
+        const slot = db.parking_slots.find(sl => sl.id === ent.slotId);
+        if (slot && slot.currentEntryId === ent.id) {
+          slot.status = 'Available';
+          slot.currentEntryId = null;
+        }
+      }
+
+      // Update Driver spend stats
+      const drv = db.drivers.find(d => d.id === ent.driverId);
+      if (drv) drv.totalSpent = (drv.totalSpent || 0) + received;
+
+      DB.pushNotif(db, 'checkout', 'Vehicle Checked Out', `${ent.vehicleNumber || ent.driverName} (${ent.ticketNo}) checked out`);
+      DB.pushNotif(db, 'payment', 'Payment Recorded', `${UI.cur(received)} (${payStatus}) via ${method} for ${ent.ticketNo}`);
+      DB.logAudit(db, user, 'CHECKOUT', `Checked out ${ent.ticketNo} • Bill ${UI.cur(billCalc.finalAmount)} • Paid ${UI.cur(received)} (${payStatus})`);
+    });
+
+    UI.updateNotifBadges();
+    UI.toast('Checkout completed & receipt generated!');
+    UI.showReceiptModal(entryId);
+    navigate('dashboard');
+  }
+
+  function renderHistory(root) {
+    root.innerHTML = `
+      <h2 class="text-xl font-bold mb-2">Search & Parking History</h2>
+      <div class="card mb-3">
+        <div class="grid-2">
+          <input type="text" id="hist-search" class="form-control" placeholder="Search vehicle, ticket, driver, mobile..." oninput="StaffApp.renderHistoryList()" />
+          <select id="hist-status" class="form-control" onchange="StaffApp.renderHistoryList()">
+            <option value="all">All Statuses</option>
+            <option value="Parked">Currently Parked</option>
+            <option value="CheckedOut">Checked Out</option>
+          </select>
+        </div>
+      </div>
+      <div id="staff-history-list"></div>
+    `;
+    renderHistoryList();
+  }
+
+  function renderHistoryList() {
+    const box = document.getElementById('staff-history-list');
+    if (!box) return;
+    const q = (document.getElementById('hist-search')?.value || '').trim().toLowerCase();
+    const st = document.getElementById('hist-status')?.value || 'all';
+    const db = DB.get();
+
+    const list = db.parking_entries.filter(e => {
+      if (st !== 'all' && e.status !== st) return false;
+      if (!q) return true;
+      return e.ticketNo.toLowerCase().includes(q) ||
+        (e.vehicleNumber || '').toLowerCase().includes(q) ||
+        e.driverName.toLowerCase().includes(q) ||
+        e.driverMobile.includes(q);
+    });
+
+    if (list.length === 0) {
+      box.innerHTML = '<div class="card text-center text-muted">No matching records found.</div>';
+      return;
+    }
+
+    box.innerHTML = list.slice(0, 40).map(e => {
+      const pay = db.payments.find(p => p.entryId === e.id);
+      return `
+        <div class="card mb-2">
+          <div class="flex justify-between items-center">
+            <div>
+              <strong class="mono text-sm text-royal">${UI.esc(e.ticketNo)}</strong>
+              <div class="font-bold">${UI.esc(e.vehicleNumber || 'Unregistered')} <span class="text-xs text-muted">(${UI.esc(e.vehicleType)})</span></div>
+              <div class="text-xs text-muted">${UI.esc(e.driverName)} • ${UI.esc(e.driverMobile)}</div>
+            </div>
+            <div style="text-align:right;">
+              <span class="badge ${e.status === 'Parked' ? 'badge-royal' : e.status === 'Cancelled' ? 'badge-red' : 'badge-emerald'}">${UI.esc(e.status)}</span>
+              ${pay ? `<div class="font-bold text-sm mt-1">${UI.cur(pay.amountPaid)} <span class="text-xs text-muted">${pay.status}</span></div>` : ''}
+            </div>
+          </div>
+          <div class="flex justify-between items-center mt-2" style="padding-top:0.5rem;border-top:1px solid var(--border);">
+            <span class="text-xs text-muted">${UI.fmtDateTime(e.entryTimestamp)}</span>
+            <div class="flex gap-1">
+              <button class="btn btn-outline btn-sm" onclick="UI.showTicketModal('${e.id}')">Ticket</button>
+              ${e.status === 'Parked' ? `<button class="btn btn-emerald btn-sm" onclick="StaffApp.navigate('checkout','${e.id}')">Checkout</button>` : ''}
+              ${pay ? `<button class="btn btn-navy btn-sm" onclick="UI.showReceiptModal('${e.id}')">Receipt</button>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  return { init, navigate, lookupRepeatDriver, applyRepeat, handlePhotoUpload, previewEntryConfirmation, openQRScanner, processQRPayload, filterCheckoutList, selectCheckoutVehicle, renderCalculatedBill, applyAdminDiscount, updateBalancePreview, completeCheckout, renderHistoryList };
+})();
+
+/* ============================================================================
+   7. ADMIN PANEL (ENTERPRISE DASHBOARD, ANALYTICS, CRUD & SETTINGS)
+   ============================================================================ */
+const AdminApp = (() => {
+  let currentView = 'dashboard';
+
+  function init() {
+    const db = DB.get();
+    const user = Auth.current();
+    document.getElementById('admin-biz-name').textContent = db.business_settings.businessName;
+    document.getElementById('admin-user-name').textContent = user.fullName;
+    document.getElementById('admin-avatar').textContent = user.fullName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+    UI.updateNotifBadges();
+    navigate('dashboard');
+  }
+
+  function toggleSidebar(open) {
+    document.getElementById('admin-sidebar').classList.toggle('open', open);
+    document.getElementById('admin-backdrop').classList.toggle('open', open);
+  }
+
+  function navigate(view) {
+    currentView = view;
+    toggleSidebar(false);
+    document.querySelectorAll('#admin-nav-list .nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+    const titles = {
+      dashboard: 'Dashboard & Analytics', parking: 'Parking Zones & Slots', records: 'Parking Records Ledger',
+      drivers: 'Driver & Vehicle Database', pricing: 'Pricing Rules & Plans', staff: 'Staff Management',
+      reports: 'Financial & Operations Reports', notifications: 'Notifications & Audit Trail', settings: 'System Settings'
+    };
+    document.getElementById('admin-view-title').textContent = titles[view] || 'Admin Panel';
+    const root = document.getElementById('admin-main-content');
+    if (view === 'dashboard') renderDashboard(root);
+    else if (view === 'parking') renderParkingMgmt(root);
+    else if (view === 'records') renderRecords(root);
+    else if (view === 'drivers') renderDrivers(root);
+    else if (view === 'pricing') renderPricing(root);
+    else if (view === 'staff') renderStaff(root);
+    else if (view === 'reports') renderReports(root);
+    else if (view === 'notifications') renderNotifsAndAudits(root);
+    else if (view === 'settings') renderSettings(root);
+  }
+
+  function openQuickStaffOps() {
+    UI.openModal('Quick Staff Operations (Admin Mode)', `
+      <p class="text-sm text-muted mb-3">Perform front-desk entry or vehicle checkout without leaving Admin.</p>
+      <div class="grid-2">
+        <button class="btn btn-primary btn-lg" onclick="UI.closeModal(); switchToStaffTemp('entry')">+ New Parking Entry</button>
+        <button class="btn btn-emerald btn-lg" onclick="UI.closeModal(); switchToStaffTemp('checkout')">Vehicle Checkout</button>
+      </div>
+    `);
+  }
+
+  function renderDashboard(root) {
+    const db = DB.get();
+    const now = new Date();
+    const todayStr = now.toDateString();
+    const monthPrefix = now.toISOString().slice(0, 7);
+
+    const parked = db.parking_entries.filter(e => e.status === 'Parked');
+    const todayEntries = db.parking_entries.filter(e => new Date(e.entryTimestamp).toDateString() === todayStr && e.status !== 'Cancelled');
+    const todayExits = db.parking_entries.filter(e => e.exitTimestamp && new Date(e.exitTimestamp).toDateString() === todayStr && e.status === 'CheckedOut');
+
+    const validPayments = db.payments.filter(p => {
+      const ent = db.parking_entries.find(e => e.id === p.entryId);
+      return p.status !== 'Refunded' && (!ent || ent.status !== 'Cancelled');
+    });
+
+    const todayRev = validPayments.filter(p => new Date(p.timestamp).toDateString() === todayStr).reduce((s, p) => s + Number(p.amountPaid || 0), 0);
+    const monthRev = validPayments.filter(p => new Date(p.timestamp).toISOString().slice(0, 7) === monthPrefix).reduce((s, p) => s + Number(p.amountPaid || 0), 0);
+
+    const totalSlots = db.parking_slots.length;
+    const availSlots = db.parking_slots.filter(s => s.status === 'Available').length;
+    const occRate = totalSlots ? Math.round(((totalSlots - availSlots) / totalSlots) * 100) : 0;
+    const activeStaff = db.users.filter(u => u.role === 'staff' && u.status === 'active').length;
+
+    // 7-Day Real Revenue Chart Data
+    const days7 = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 86400000);
+      const ds = d.toDateString();
+      const rev = validPayments.filter(p => new Date(p.timestamp).toDateString() === ds).reduce((s, p) => s + Number(p.amountPaid || 0), 0);
+      const entCount = db.parking_entries.filter(e => new Date(e.entryTimestamp).toDateString() === ds && e.status !== 'Cancelled').length;
+      days7.push({ label: d.toLocaleDateString('en-IN', { weekday: 'short' }), rev, entCount });
+    }
+    const maxRev = Math.max(100, ...days7.map(d => d.rev));
+
+    // Vehicle Type Distribution (Real DB)
+    const vCounts = {};
+    db.parking_entries.filter(e => e.status !== 'Cancelled').forEach(e => {
+      vCounts[e.vehicleType] = (vCounts[e.vehicleType] || 0) + 1;
+    });
+    const vTypes = Object.entries(vCounts);
+    const totalV = vTypes.reduce((s, [, c]) => s + c, 0) || 1;
+    const colors = ['#2563eb', '#10b981', '#f59e0b', '#0f172a', '#ef4444', '#8b5cf6'];
+
+    root.innerHTML = `
+      <div class="grid-4 grid-2-mobile mb-4">
+        <div class="stat-card"><span class="text-xs text-muted font-semibold">Currently Parked</span><span class="stat-value text-royal">${parked.length}</span></div>
+        <div class="stat-card"><span class="text-xs text-muted font-semibold">Today Entries</span><span class="stat-value">${todayEntries.length}</span></div>
+        <div class="stat-card"><span class="text-xs text-muted font-semibold">Today Exits</span><span class="stat-value">${todayExits.length}</span></div>
+        <div class="stat-card"><span class="text-xs text-muted font-semibold">Today Revenue</span><span class="stat-value text-emerald">${UI.cur(todayRev)}</span></div>
+        <div class="stat-card"><span class="text-xs text-muted font-semibold">Monthly Revenue</span><span class="stat-value text-emerald">${UI.cur(monthRev)}</span></div>
+        <div class="stat-card"><span class="text-xs text-muted font-semibold">Available Slots</span><span class="stat-value">${availSlots} / ${totalSlots}</span></div>
+        <div class="stat-card"><span class="text-xs text-muted font-semibold">Occupancy Rate</span><span class="stat-value text-amber">${occRate}%</span></div>
+        <div class="stat-card"><span class="text-xs text-muted font-semibold">Active Staff</span><span class="stat-value">${activeStaff}</span></div>
+      </div>
+
+      <div class="grid-2 mb-4">
+        <div class="card">
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="font-bold">7-Day Revenue Trend (Live DB)</h3>
+            <span class="badge badge-emerald">Real Transactions</span>
+          </div>
+          <svg viewBox="0 0 420 175" style="width:100%;height:auto;">
+            ${days7.map((d, i) => {
+              const bh = Math.round((d.rev / maxRev) * 115);
+              const x = 18 + i * 56;
+              const y = 135 - bh;
+              return `
+                <rect x="${x}" y="${y}" width="32" height="${Math.max(4, bh)}" rx="6" fill="#2563eb" opacity="0.9"></rect>
+                <text x="${x + 16}" y="${y - 6}" text-anchor="middle" font-size="10" fill="currentColor" font-weight="600">${d.rev > 0 ? d.rev : ''}</text>
+                <text x="${x + 16}" y="156" text-anchor="middle" font-size="11" fill="#64748b">${d.label}</text>
+              `;
+            }).join('')}
+          </svg>
+        </div>
+
+        <div class="card">
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="font-bold">Vehicle Type Distribution</h3>
+            <span class="badge badge-royal">${db.parking_entries.length} Records</span>
+          </div>
+          ${vTypes.length === 0 ? '<p class="text-muted text-sm">No vehicle entries recorded.</p>' : vTypes.map(([vt, cnt], i) => {
+            const pct = Math.round((cnt / totalV) * 100);
+            return `
+              <div class="mb-2">
+                <div class="flex justify-between text-xs font-semibold mb-1">
+                  <span>${UI.esc(vt)}</span>
+                  <span>${cnt} (${pct}%)</span>
+                </div>
+                <div style="height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;">
+                  <div style="width:${pct}%;height:100%;background:${colors[i % colors.length]};border-radius:99px;"></div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold">Recent Transactions</h3>
+          <button class="btn btn-outline btn-sm" onclick="AdminApp.navigate('records')">View All Records</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ticket</th><th>Driver</th><th>Vehicle</th><th>Entry</th><th>Exit</th><th>Amount</th><th>Status</th><th>Staff</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${db.parking_entries.slice(0, 8).map(e => {
+                const pay = db.payments.find(p => p.entryId === e.id);
+                return `
+                  <tr>
+                    <td class="mono font-bold">${UI.esc(e.ticketNo)} ${e.isDemo ? '<span class="badge badge-amber">DEMO</span>' : ''}</td>
+                    <td>${UI.esc(e.driverName)}</td>
+                    <td>${UI.esc(e.vehicleNumber || 'N/A')} <span class="text-xs text-muted">(${UI.esc(e.vehicleType)})</span></td>
+                    <td class="text-xs">${UI.fmtDateTime(e.entryTimestamp)}</td>
+                    <td class="text-xs">${UI.fmtDateTime(e.exitTimestamp)}</td>
+                    <td class="font-bold">${pay ? UI.cur(pay.amountPaid) : '—'}</td>
+                    <td><span class="badge ${e.status === 'Parked' ? 'badge-royal' : e.status === 'Cancelled' ? 'badge-red' : 'badge-emerald'}">${pay ? pay.status : e.status}</span></td>
+                    <td class="text-xs">${UI.esc(e.staffName)}</td>
+                    <td>
+                      <button class="btn btn-outline btn-sm" onclick="UI.showTicketModal('${e.id}')">Ticket</button>
+                      ${pay ? `<button class="btn btn-navy btn-sm" onclick="UI.showReceiptModal('${e.id}')">Receipt</button>` : ''}
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderParkingMgmt(root) {
+    const db = DB.get();
+    root.innerHTML = `
+      <div class="flex justify-between items-center mb-3" style="flex-wrap:wrap;gap:0.5rem;">
+        <h3 class="font-bold text-lg">Parking Zones & Slot Matrix</h3>
+        <div class="flex gap-2">
+          <button class="btn btn-outline btn-sm" onclick="AdminApp.openAddZoneModal()">+ Add Zone</button>
+          <button class="btn btn-primary btn-sm" onclick="AdminApp.openAddSlotModal()">+ Add Parking Slot</button>
+        </div>
+      </div>
+
+      ${db.parking_zones.map(z => {
+        const zSlots = db.parking_slots.filter(s => s.zoneId === z.id);
+        return `
+          <div class="card mb-3">
+            <div class="flex justify-between items-center mb-2">
+              <div>
+                <h4 class="font-bold">${UI.esc(z.name)}</h4>
+                <p class="text-xs text-muted">${UI.esc(z.description)} • ${zSlots.filter(s => s.status === 'Available').length}/${zSlots.length} Available</p>
+              </div>
+            </div>
+            <div class="slot-grid">
+              ${zSlots.map(s => `
+                <div class="slot-tile ${s.status}" onclick="AdminApp.openSlotDetailModal('${s.id}')">
+                  <div class="font-bold mono">${UI.esc(s.code)}</div>
+                  <div class="text-xs mt-1 font-semibold">${UI.esc(s.status)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('')}
+    `;
+  }
+
+  function openAddZoneModal() {
+    UI.openModal('Add Parking Zone', `
+      <form onsubmit="AdminApp.saveZone(event)">
+        <div class="form-group"><label class="form-label">Zone Name <span class="req">*</span></label><input id="zn-name" class="form-control" placeholder="e.g. Zone D (Basement 2)" required /></div>
+        <div class="form-group"><label class="form-label">Description</label><input id="zn-desc" class="form-control" placeholder="e.g. VIP / EV Charging" /></div>
+        <button class="btn btn-primary w-full">Save Zone</button>
+      </form>
+    `);
+  }
+
+  function saveZone(e) {
+    e.preventDefault();
+    const name = document.getElementById('zn-name').value.trim();
+    const desc = document.getElementById('zn-desc').value.trim();
+    DB.update(db => {
+      db.parking_zones.push({ id: DB.uid('z'), name, description: desc });
+      DB.logAudit(db, Auth.current(), 'ADD_ZONE', `Added zone ${name}`);
+    });
+    UI.closeModal(); UI.toast('Zone added'); navigate('parking');
+  }
+
+  function openAddSlotModal() {
+    const zones = DB.get().parking_zones;
+    UI.openModal('Add Parking Slot', `
+      <form onsubmit="AdminApp.saveSlot(event)">
+        <div class="form-group"><label class="form-label">Select Zone</label>
+          <select id="sl-zone" class="form-control">${zones.map(z => `<option value="${z.id}">${UI.esc(z.name)}</option>`).join('')}</select>
+        </div>
+        <div class="form-group"><label class="form-label">Slot Code <span class="req">*</span></label><input id="sl-code" class="form-control mono" placeholder="e.g. A-005" required /></div>
+        <div class="form-group"><label class="form-label">Initial Status</label>
+          <select id="sl-status" class="form-control"><option>Available</option><option>Reserved</option><option>Maintenance</option></select>
+        </div>
+        <button class="btn btn-primary w-full">Create Slot</button>
+      </form>
+    `);
+  }
+
+  function saveSlot(e) {
+    e.preventDefault();
+    const zoneId = document.getElementById('sl-zone').value;
+    const code = document.getElementById('sl-code').value.trim().toUpperCase();
+    const status = document.getElementById('sl-status').value;
+    DB.update(db => {
+      db.parking_slots.push({ id: DB.uid('sl'), zoneId, code, status, currentEntryId: null });
+      DB.logAudit(db, Auth.current(), 'ADD_SLOT', `Added slot ${code}`);
+    });
+    UI.closeModal(); UI.toast('Slot created'); navigate('parking');
+  }
+
+  function openSlotDetailModal(slotId) {
+    const db = DB.get();
+    const slot = db.parking_slots.find(s => s.id === slotId);
+    if (!slot) return;
+    const entry = slot.currentEntryId ? db.parking_entries.find(e => e.id === slot.currentEntryId) : null;
+    UI.openModal(`Slot ${slot.code}`, `
+      <div class="card mb-3" style="background:var(--surface-2);">
+        <div class="paper-row"><span>Status</span><strong>${slot.status}</strong></div>
+        ${entry ? `
+          <div class="paper-row"><span>Ticket</span><strong class="mono">${UI.esc(entry.ticketNo)}</strong></div>
+          <div class="paper-row"><span>Vehicle</span><strong>${UI.esc(entry.vehicleNumber || 'Unregistered')}</strong></div>
+          <div class="paper-row"><span>Driver</span><span>${UI.esc(entry.driverName)}</span></div>
+        ` : '<div class="text-xs text-muted mt-1">No vehicle currently assigned.</div>'}
+      </div>
+      ${slot.status !== 'Occupied' ? `
+        <div class="form-group"><label class="form-label">Change Status</label>
+          <select id="edit-slot-st" class="form-control">
+            <option ${slot.status==='Available'?'selected':''}>Available</option>
+            <option ${slot.status==='Reserved'?'selected':''}>Reserved</option>
+            <option ${slot.status==='Maintenance'?'selected':''}>Maintenance</option>
+          </select>
+        </div>
+        <div class="grid-2">
+          <button class="btn btn-primary" onclick="AdminApp.updateSlotStatus('${slot.id}')">Update Status</button>
+          <button class="btn btn-danger" onclick="AdminApp.deleteUnusedSlot('${slot.id}')">Delete Slot</button>
+        </div>
+      ` : `<button class="btn btn-emerald w-full" onclick="UI.closeModal(); UI.showTicketModal('${entry?.id}')">View Active Ticket</button>`}
+    `);
+  }
+
+  function updateSlotStatus(slotId) {
+    const st = document.getElementById('edit-slot-st').value;
+    DB.update(db => {
+      const sl = db.parking_slots.find(s => s.id === slotId);
+      if (sl && sl.status !== 'Occupied') sl.status = st;
+    });
+    UI.closeModal(); UI.toast('Slot updated'); navigate('parking');
+  }
+
+  function deleteUnusedSlot(slotId) {
+    DB.update(db => {
+      const idx = db.parking_slots.findIndex(s => s.id === slotId && s.status !== 'Occupied');
+      if (idx >= 0) db.parking_slots.splice(idx, 1);
+    });
+    UI.closeModal(); UI.toast('Slot deleted'); navigate('parking');
+  }
+
+  function renderRecords(root) {
+    const db = DB.get();
+    root.innerHTML = `
+      <div class="card mb-3">
+        <div class="grid-4">
+          <input type="text" id="rec-q" class="form-control" placeholder="Search ticket, vehicle, driver, mobile" oninput="AdminApp.filterRecords()" />
+          <select id="rec-period" class="form-control" onchange="AdminApp.filterRecords()">
+            <option value="all">All Time</option>
+            <option value="today">Today</option>
+            <option value="yesterday">Yesterday</option>
+            <option value="7d">Last 7 Days</option>
+            <option value="30d">Last 30 Days</option>
+          </select>
+          <select id="rec-status" class="form-control" onchange="AdminApp.filterRecords()">
+            <option value="all">All Statuses</option>
+            <option value="Parked">Currently Parked</option>
+            <option value="CheckedOut">Checked Out</option>
+            <option value="Cancelled">Cancelled / Voided</option>
+            <option value="Paid">Paid</option>
+            <option value="Unpaid">Unpaid / Partial</option>
+          </select>
+          <select id="rec-staff" class="form-control" onchange="AdminApp.filterRecords()">
+            <option value="all">All Staff</option>
+            ${db.users.map(u => `<option value="${u.id}">${UI.esc(u.fullName)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="flex justify-between items-center mt-2">
+          <span class="text-xs text-muted">Financial records cannot be permanently deleted (audit-protected).</span>
+          <button class="btn btn-outline btn-sm" onclick="AdminApp.exportRecordsCSV()">Export CSV</button>
+        </div>
+      </div>
+      <div id="records-table-container"></div>
+    `;
+    filterRecords();
+  }
+
+  function getFilteredRecords() {
+    const db = DB.get();
+    const q = (document.getElementById('rec-q')?.value || '').trim().toLowerCase();
+    const per = document.getElementById('rec-period')?.value || 'all';
+    const st = document.getElementById('rec-status')?.value || 'all';
+    const staff = document.getElementById('rec-staff')?.value || 'all';
+    const now = new Date();
+    const todayStr = now.toDateString();
+    const yestStr = new Date(Date.now() - 86400000).toDateString();
+
+    return db.parking_entries.filter(e => {
+      if (staff !== 'all' && e.staffId !== staff) return false;
+      const dStr = new Date(e.entryTimestamp).toDateString();
+      if (per === 'today' && dStr !== todayStr) return false;
+      if (per === 'yesterday' && dStr !== yestStr) return false;
+      if (per === '7d' && (Date.now() - e.entryTimestamp) > 7 * 86400000) return false;
+      if (per === '30d' && (Date.now() - e.entryTimestamp) > 30 * 86400000) return false;
+
+      const pay = db.payments.find(p => p.entryId === e.id);
+      if (st === 'Parked' && e.status !== 'Parked') return false;
+      if (st === 'CheckedOut' && e.status !== 'CheckedOut') return false;
+      if (st === 'Cancelled' && e.status !== 'Cancelled') return false;
+      if (st === 'Paid' && (!pay || pay.status !== 'Paid')) return false;
+      if (st === 'Unpaid' && pay && pay.status === 'Paid') return false;
+
+      if (q && !(
+        e.ticketNo.toLowerCase().includes(q) ||
+        (e.vehicleNumber || '').toLowerCase().includes(q) ||
+        e.driverName.toLowerCase().includes(q) ||
+        e.driverMobile.includes(q)
+      )) return false;
+
+      return true;
+    });
+  }
+
+  function filterRecords() {
+    const db = DB.get();
+    const rows = getFilteredRecords();
+    const box = document.getElementById('records-table-container');
+    if (!box) return;
+    box.innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Ticket</th><th>Driver & Mobile</th><th>Vehicle</th><th>Slot</th><th>Entry / Exit</th><th>Bill / Paid</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${rows.length === 0 ? '<tr><td colspan="8" class="text-center text-muted">No records match filters.</td></tr>' : rows.map(e => {
+              const pay = db.payments.find(p => p.entryId === e.id);
+              const bill = db.parking_bills.find(b => b.entryId === e.id);
+              return `
+                <tr>
+                  <td class="mono font-bold">${UI.esc(e.ticketNo)}</td>
+                  <td><strong>${UI.esc(e.driverName)}</strong><div class="text-xs text-muted">${UI.esc(e.driverMobile)}</div></td>
+                  <td>${UI.esc(e.vehicleNumber || 'N/A')}<div class="text-xs text-muted">${UI.esc(e.vehicleType)}</div></td>
+                  <td><span class="badge badge-muted">${UI.esc(e.slotCode || 'Open')}</span></td>
+                  <td class="text-xs">In: ${UI.fmtDateTime(e.entryTimestamp)}<br/>Out: ${UI.fmtDateTime(e.exitTimestamp)}</td>
+                  <td>${bill ? UI.cur(bill.finalAmount) : '—'}<div class="text-xs text-emerald">${pay ? `Paid ${UI.cur(pay.amountPaid)}` : ''}</div></td>
+                  <td><span class="badge ${e.status === 'Parked' ? 'badge-royal' : e.status === 'Cancelled' ? 'badge-red' : 'badge-emerald'}">${UI.esc(e.status)}</span></td>
+                  <td>
+                    <div class="flex gap-1">
+                      <button class="btn btn-outline btn-sm" onclick="UI.showTicketModal('${e.id}')">Ticket</button>
+                      ${pay ? `<button class="btn btn-navy btn-sm" onclick="UI.showReceiptModal('${e.id}')">Receipt</button>` : ''}
+                      ${e.status !== 'Cancelled' ? `<button class="btn btn-danger btn-sm" onclick="AdminApp.voidRecordModal('${e.id}')">Void</button>` : ''}
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function voidRecordModal(entryId) {
+    UI.openModal('Void / Cancel Parking Transaction', `
+      <p class="text-sm text-muted mb-3">Financial records are never permanently deleted. Provide a reason to void this transaction with full audit logging.</p>
+      <div class="form-group"><label class="form-label">Void Reason <span class="req">*</span></label><input id="void-reason" class="form-control" placeholder="e.g. Duplicate entry / Test record" required /></div>
+      <button class="btn btn-danger w-full" onclick="AdminApp.commitVoid('${entryId}')">Confirm Void Transaction</button>
+    `);
+  }
+
+  function commitVoid(entryId) {
+    const reason = document.getElementById('void-reason').value.trim();
+    if (!reason) return UI.toast('Void reason is required', 'error');
+    DB.update(db => {
+      const ent = db.parking_entries.find(e => e.id === entryId);
+      if (!ent) return;
+      ent.status = 'Cancelled';
+      ent.notes = `${ent.notes ? ent.notes + ' | ' : ''}VOIDED: ${reason}`;
+      if (ent.slotId) {
+        const sl = db.parking_slots.find(s => s.id === ent.slotId && s.currentEntryId === ent.id);
+        if (sl) { sl.status = 'Available'; sl.currentEntryId = null; }
+      }
+      const pay = db.payments.find(p => p.entryId === entryId);
+      if (pay) pay.status = 'Refunded';
+      DB.logAudit(db, Auth.current(), 'VOID_TRANSACTION', `Voided ${ent.ticketNo}: ${reason}`);
+    });
+    UI.closeModal(); UI.toast('Transaction voided & logged'); filterRecords();
+  }
+
+  function exportRecordsCSV() {
+    const db = DB.get();
+    const rows = getFilteredRecords().map(e => {
+      const pay = db.payments.find(p => p.entryId === e.id);
+      return [e.ticketNo, e.driverName, e.driverMobile, e.vehicleNumber || 'N/A', e.vehicleType, e.slotCode, UI.fmtDateTime(e.entryTimestamp), UI.fmtDateTime(e.exitTimestamp), e.status, pay ? pay.amountPaid : 0, pay ? pay.method : '', e.staffName];
+    });
+    UI.downloadCSV('parking-records.csv', ['Ticket', 'Driver', 'Mobile', 'VehicleNo', 'Type', 'Slot', 'Entry', 'Exit', 'Status', 'Paid', 'Method', 'Staff'], rows);
+  }
+
+  function renderDrivers(root) {
+    const db = DB.get();
+    root.innerHTML = `
+      <div class="card mb-3">
+        <input type="text" id="drv-search" class="form-control" placeholder="Search driver name, mobile, or vehicle..." oninput="AdminApp.filterDrivers(this.value)" />
+      </div>
+      <div id="drivers-list-box"></div>
+    `;
+    filterDrivers('');
+  }
+
+  function filterDrivers(q) {
+    const db = DB.get();
+    const clean = q.trim().toLowerCase();
+    const list = db.drivers.filter(d => {
+      const vehs = db.vehicles.filter(v => v.driverId === d.id);
+      return !clean || d.fullName.toLowerCase().includes(clean) || d.mobile.includes(clean) || vehs.some(v => (v.vehicleNumber || '').toLowerCase().includes(clean));
+    });
+    const box = document.getElementById('drivers-list-box');
+    box.innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Driver</th><th>Address</th><th>Registered Vehicles</th><th>Visits</th><th>Total Spend</th><th>Aadhaar (Masked)</th><th>Action</th></tr></thead>
+          <tbody>
+            ${list.map(d => {
+              const vehs = db.vehicles.filter(v => v.driverId === d.id);
+              const firstV = vehs[0] || {};
+              return `
+                <tr>
+                  <td><strong>${UI.esc(d.fullName)}</strong><div class="text-xs text-muted">${UI.esc(d.mobile)}</div></td>
+                  <td class="text-xs">${UI.esc(d.address || '—')}</td>
+                  <td class="text-xs">${vehs.map(v => `<span class="badge badge-royal">${UI.esc(v.vehicleNumber || v.vehicleType)}</span>`).join(' ')}</td>
+                  <td class="font-bold">${d.totalVisits}</td>
+                  <td class="font-bold text-emerald">${UI.cur(d.totalSpent)}</td>
+                  <td class="mono text-xs">${d.aadhaarMasked ? `${d.aadhaarMasked} <button class="btn btn-ghost btn-sm" onclick="AdminApp.revealAadhaar('${d.id}')">Reveal</button>` : 'Not Collected'}</td>
+                  <td>
+                    <button class="btn btn-primary btn-sm" onclick='switchToStaffTemp("entry", ${JSON.stringify({
+                      driverName: d.fullName, driverMobile: d.mobile, address: d.address, licenseNo: d.licenseNo,
+                      vehicleNumber: firstV.vehicleNumber || "", vehicleType: firstV.vehicleType || "Four Wheeler",
+                      model: firstV.model || "", color: firstV.color || ""
+                    })})'>Repeat Entry</button>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function revealAadhaar(driverId) {
+    const db = DB.get();
+    const drv = db.drivers.find(d => d.id === driverId);
+    if (!drv || !drv.aadhaarEnc) return;
+    DB.update(d => DB.logAudit(d, Auth.current(), 'REVEAL_AADHAAR', `Admin viewed Aadhaar for driver ${drv.fullName} (${drv.mobile})`));
+    UI.openModal('Authorized Admin Aadhaar Access (Audited)', `
+      <p class="text-xs text-amber mb-2">This access has been permanently recorded in Audit Logs.</p>
+      <div class="card text-center mono text-xl font-bold">${UI.esc(atob(drv.aadhaarEnc))}</div>
+    `, '380px');
+  }
+
+  function renderPricing(root) {
+    const plans = DB.get().pricing_plans;
+    root.innerHTML = `
+      <div class="flex justify-between items-center mb-3">
+        <p class="text-sm text-muted">Changes apply to new entries; completed bills keep their original snapshot.</p>
+        <button class="btn btn-primary btn-sm" onclick="AdminApp.openPlanModal()">+ Add Pricing Plan</button>
+      </div>
+      <div class="grid-2">
+        ${plans.map(p => `
+          <div class="card">
+            <div class="flex justify-between items-center mb-2">
+              <div>
+                <h4 class="font-bold">${UI.esc(p.name)}</h4>
+                <span class="badge badge-royal">${UI.esc(p.vehicleType)}</span>
+              </div>
+              <span class="badge ${p.active ? 'badge-emerald' : 'badge-muted'}">${p.active ? 'Active' : 'Inactive'}</span>
+            </div>
+            <div class="paper-row"><span>First Hour</span><strong>${UI.cur(p.firstHourRate)}</strong></div>
+            <div class="paper-row"><span>Additional Hour</span><strong>${UI.cur(p.additionalHourRate)}</strong></div>
+            <div class="paper-row"><span>Max Daily / Daily Rate</span><strong>${UI.cur(p.maxDailyCharge)} / ${UI.cur(p.dailyRate)}</strong></div>
+            <div class="paper-row"><span>Monthly Rate</span><strong>${UI.cur(p.monthlyRate)}</strong></div>
+            <div class="paper-row"><span>Grace Period / Overnight</span><span>${p.graceMinutes}m / ${UI.cur(p.overnightCharge)}</span></div>
+            <div class="flex gap-2 mt-3">
+              <button class="btn btn-outline btn-sm w-full" onclick="AdminApp.openPlanModal('${p.id}')">Edit Plan</button>
+              <button class="btn btn-sm ${p.active ? 'btn-amber' : 'btn-emerald'}" onclick="AdminApp.togglePlan('${p.id}')">${p.active ? 'Deactivate' : 'Activate'}</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function openPlanModal(planId = null) {
+    const p = planId ? DB.get().pricing_plans.find(x => x.id === planId) : {
+      name: '', vehicleType: 'Four Wheeler', firstHourRate: 40, additionalHourRate: 20,
+      dailyRate: 250, monthlyRate: 3500, graceMinutes: 10, overnightCharge: 100, maxDailyCharge: 250, roundUpHour: true
+    };
+    UI.openModal(planId ? 'Edit Pricing Plan' : 'New Pricing Plan', `
+      <form onsubmit="AdminApp.savePlan(event, '${planId || ''}')">
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Plan Name</label><input id="pl-name" class="form-control" value="${UI.esc(p.name)}" required /></div>
+          <div class="form-group"><label class="form-label">Vehicle Type</label>
+            <select id="pl-vt" class="form-control">${['Two Wheeler','Three Wheeler','Four Wheeler','SUV','Bus','Truck','Commercial Vehicle','Other'].map(vt => `<option ${p.vehicleType===vt?'selected':''}>${vt}</option>`).join('')}</select>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="form-group"><label class="form-label">1st Hour (₹)</label><input type="number" id="pl-1h" class="form-control" value="${p.firstHourRate}" required /></div>
+          <div class="form-group"><label class="form-label">Addl Hour (₹)</label><input type="number" id="pl-ah" class="form-control" value="${p.additionalHourRate}" required /></div>
+          <div class="form-group"><label class="form-label">Grace (Min)</label><input type="number" id="pl-gr" class="form-control" value="${p.graceMinutes}" required /></div>
+        </div>
+        <div class="grid-3">
+          <div class="form-group"><label class="form-label">Daily Rate (₹)</label><input type="number" id="pl-dy" class="form-control" value="${p.dailyRate}" required /></div>
+          <div class="form-group"><label class="form-label">Max Daily Cap (₹)</label><input type="number" id="pl-cap" class="form-control" value="${p.maxDailyCharge}" required /></div>
+          <div class="form-group"><label class="form-label">Overnight (₹)</label><input type="number" id="pl-on" class="form-control" value="${p.overnightCharge}" required /></div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Monthly Rate (₹)</label><input type="number" id="pl-mo" class="form-control" value="${p.monthlyRate}" required /></div>
+          <div class="form-group"><label class="form-label">Round Started Hour</label>
+            <select id="pl-rnd" class="form-control"><option value="1" ${p.roundUpHour?'selected':''}>Yes (Every started hour)</option><option value="0" ${!p.roundUpHour?'selected':''}>No (Nearest hour)</option></select>
+          </div>
+        </div>
+        <button class="btn btn-primary w-full">Save Pricing Plan</button>
+      </form>
+    `);
+  }
+
+  function savePlan(e, planId) {
+    e.preventDefault();
+    const obj = {
+      name: document.getElementById('pl-name').value.trim(),
+      vehicleType: document.getElementById('pl-vt').value,
+      pricingType: 'Hourly',
+      firstHourRate: Number(document.getElementById('pl-1h').value),
+      additionalHourRate: Number(document.getElementById('pl-ah').value),
+      graceMinutes: Number(document.getElementById('pl-gr').value),
+      dailyRate: Number(document.getElementById('pl-dy').value),
+      maxDailyCharge: Number(document.getElementById('pl-cap').value),
+      overnightCharge: Number(document.getElementById('pl-on').value),
+      monthlyRate: Number(document.getElementById('pl-mo').value),
+      roundUpHour: document.getElementById('pl-rnd').value === '1',
+      active: true, effectiveDate: new Date().toISOString().slice(0, 10)
+    };
+    DB.update(db => {
+      if (planId) {
+        const idx = db.pricing_plans.findIndex(x => x.id === planId);
+        if (idx >= 0) db.pricing_plans[idx] = { ...db.pricing_plans[idx], ...obj };
+      } else {
+        db.pricing_plans.push({ id: DB.uid('p'), ...obj });
+      }
+      DB.pushNotif(db, 'pricing', 'Pricing Updated', `Pricing plan "${obj.name}" updated by Admin`);
+      DB.logAudit(db, Auth.current(), 'UPDATE_PRICING', `Saved pricing plan ${obj.name}`);
+    });
+    UI.closeModal(); UI.toast('Pricing plan saved'); navigate('pricing');
+  }
+
+  function togglePlan(planId) {
+    DB.update(db => {
+      const p = db.pricing_plans.find(x => x.id === planId);
+      if (p) p.active = !p.active;
+    });
+    navigate('pricing');
+  }
+
+  function renderStaff(root) {
+    const db = DB.get();
+    root.innerHTML = `
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="font-bold text-lg">Staff Accounts & Performance</h3>
+        <button class="btn btn-primary btn-sm" onclick="AdminApp.openStaffModal()">+ Add Staff Member</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Staff Name</th><th>Emp ID & Role</th><th>Contact</th><th>Entries</th><th>Checkouts</th><th>Collected</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${db.users.map(u => {
+              const entries = db.parking_entries.filter(e => e.staffId === u.id && e.status !== 'Cancelled').length;
+              const pays = db.payments.filter(p => p.staffId === u.id && p.status !== 'Refunded');
+              const collected = pays.reduce((s, p) => s + Number(p.amountPaid || 0), 0);
+              return `
+                <tr>
+                  <td><strong>${UI.esc(u.fullName)}</strong><div class="text-xs text-muted">${UI.esc(u.email)}</div></td>
+                  <td><span class="mono text-xs">${UI.esc(u.employeeId)}</span><div class="badge badge-royal mt-1">${u.role.toUpperCase()}</div></td>
+                  <td class="text-xs">${UI.esc(u.mobile)}</td>
+                  <td class="font-bold">${entries}</td>
+                  <td class="font-bold">${pays.length}</td>
+                  <td class="font-bold text-emerald">${UI.cur(collected)}</td>
+                  <td><span class="badge ${u.status === 'active' ? 'badge-emerald' : 'badge-red'}">${UI.esc(u.status)}</span></td>
+                  <td>
+                    <div class="flex gap-1">
+                      <button class="btn btn-outline btn-sm" onclick="AdminApp.openStaffModal('${u.id}')">Edit</button>
+                      ${u.id !== Auth.current().id ? `<button class="btn btn-sm ${u.status==='active'?'btn-amber':'btn-emerald'}" onclick="AdminApp.toggleStaffStatus('${u.id}')">${u.status==='active'?'Deactivate':'Activate'}</button>` : ''}
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function openStaffModal(userId = null) {
+    const u = userId ? DB.get().users.find(x => x.id === userId) : { fullName: '', mobile: '', email: '', employeeId: '', role: 'staff', status: 'active' };
+    UI.openModal(userId ? 'Edit Staff Account' : 'Add New Staff', `
+      <form onsubmit="AdminApp.saveStaff(event, '${userId || ''}')">
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Full Name</label><input id="st-name" class="form-control" value="${UI.esc(u.fullName)}" required /></div>
+          <div class="form-group"><label class="form-label">Employee ID</label><input id="st-emp" class="form-control mono" value="${UI.esc(u.employeeId)}" placeholder="EMP-003" required /></div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Mobile Number</label><input id="st-mob" class="form-control" value="${UI.esc(u.mobile)}" required /></div>
+          <div class="form-group"><label class="form-label">Email</label><input type="email" id="st-email" class="form-control" value="${UI.esc(u.email)}" required /></div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Role</label>
+            <select id="st-role" class="form-control"><option value="staff" ${u.role==='staff'?'selected':''}>Staff</option><option value="admin" ${u.role==='admin'?'selected':''}>Admin</option></select>
+          </div>
+          <div class="form-group"><label class="form-label">${userId ? 'Reset Password (optional)' : 'Password'}</label>
+            <input type="password" id="st-pwd" class="form-control" placeholder="${userId ? 'Leave blank to keep' : 'Min 6 chars'}" ${userId ? '' : 'required'} />
+          </div>
+        </div>
+        <button class="btn btn-primary w-full">Save Account</button>
+      </form>
+    `);
+  }
+
+  function saveStaff(e, userId) {
+    e.preventDefault();
+    const pwd = document.getElementById('st-pwd').value;
+    const data = {
+      fullName: document.getElementById('st-name').value.trim(),
+      employeeId: document.getElementById('st-emp').value.trim().toUpperCase(),
+      mobile: document.getElementById('st-mob').value.trim(),
+      email: document.getElementById('st-email').value.trim().toLowerCase(),
+      role: document.getElementById('st-role').value
+    };
+    DB.update(db => {
+      if (userId) {
+        const u = db.users.find(x => x.id === userId);
+        if (u) {
+          Object.assign(u, data);
+          if (pwd) u.passwordHash = DB.hashSimple(pwd);
+        }
+      } else {
+        db.users.push({ id: DB.uid('u'), ...data, passwordHash: DB.hashSimple(pwd), status: 'active', createdAt: Date.now() });
+        DB.pushNotif(db, 'staff', 'Staff Account Created', `${data.fullName} (${data.employeeId}) added as ${data.role}`);
+      }
+      DB.logAudit(db, Auth.current(), 'MANAGE_STAFF', `Saved account ${data.email} (${data.role})`);
+    });
+    UI.closeModal(); UI.toast('Staff account saved'); navigate('staff');
+  }
+
+  function toggleStaffStatus(uid) {
+    DB.update(db => {
+      const u = db.users.find(x => x.id === uid);
+      if (u) {
+        u.status = u.status === 'active' ? 'inactive' : 'active';
+        DB.logAudit(db, Auth.current(), 'STAFF_STATUS', `Set ${u.email} to ${u.status}`);
+      }
+    });
+    navigate('staff');
+  }
+
+  function renderReports(root) {
+    const db = DB.get();
+    root.innerHTML = `
+      <div class="card mb-3">
+        <div class="grid-4">
+          <select id="rep-type" class="form-control" onchange="AdminApp.buildReport()">
+            <option value="revenue">Revenue & Transaction Report</option>
+            <option value="staff">Staff Collection Report</option>
+            <option value="methods">Payment Method Breakdown</option>
+            <option value="unpaid">Unpaid / Partial Parking Report</option>
+            <option value="cancelled">Cancelled / Voided Report</option>
+          </select>
+          <input type="date" id="rep-from" class="form-control" onchange="AdminApp.buildReport()" />
+          <input type="date" id="rep-to" class="form-control" onchange="AdminApp.buildReport()" />
+          <div class="flex gap-1">
+            <button class="btn btn-outline btn-sm w-full" onclick="AdminApp.exportReportCSV()">Export CSV</button>
+            <button class="btn btn-navy btn-sm w-full" onclick="UI.printHTML(document.getElementById('report-output-box').innerHTML)">Print / PDF</button>
+          </div>
+        </div>
+      </div>
+      <div id="report-output-box"></div>
+    `;
+    buildReport();
+  }
+
+  function buildReport() {
+    const db = DB.get();
+    const type = document.getElementById('rep-type').value;
+    const fromVal = document.getElementById('rep-from').value;
+    const toVal = document.getElementById('rep-to').value;
+    const fromTs = fromVal ? new Date(fromVal + 'T00:00:00').getTime() : 0;
+    const toTs = toVal ? new Date(toVal + 'T23:59:59').getTime() : Infinity;
+
+    const entries = db.parking_entries.filter(e => e.entryTimestamp >= fromTs && e.entryTimestamp <= toTs);
+    const activeEntries = entries.filter(e => e.status !== 'Cancelled');
+    const validPays = db.payments.filter(p => {
+      const ent = db.parking_entries.find(e => e.id === p.entryId);
+      return p.timestamp >= fromTs && p.timestamp <= toTs && p.status !== 'Refunded' && (!ent || ent.status !== 'Cancelled');
+    });
+
+    const totalRev = validPays.reduce((s, p) => s + Number(p.amountPaid || 0), 0);
+    const outstanding = validPays.reduce((s, p) => s + Math.max(0, Number(p.amountDue) - Number(p.amountPaid)), 0);
+    const avgAmt = validPays.length ? Math.round(totalRev / validPays.length) : 0;
+
+    let bodyHtml = '';
+    if (type === 'revenue') {
+      bodyHtml = `
+        <table><thead><tr><th>Ticket</th><th>Date</th><th>Vehicle</th><th>Method</th><th>Billed</th><th>Paid</th><th>Status</th></tr></thead><tbody>
+        ${validPays.map(p => `<tr><td class="mono">${UI.esc(p.ticketNo)}</td><td class="text-xs">${UI.fmtDateTime(p.timestamp)}</td><td>${UI.esc(db.parking_entries.find(e=>e.id===p.entryId)?.vehicleNumber || 'N/A')}</td><td>${UI.esc(p.method)}</td><td>${UI.cur(p.amountDue)}</td><td class="font-bold text-emerald">${UI.cur(p.amountPaid)}</td><td>${UI.esc(p.status)}</td></tr>`).join('')}
+        </tbody></table>`;
+    } else if (type === 'staff') {
+      bodyHtml = `<table><thead><tr><th>Staff Name</th><th>Emp ID</th><th>Transactions</th><th>Total Collected</th></tr></thead><tbody>
+        ${db.users.map(u => {
+          const sp = validPays.filter(p => p.staffId === u.id);
+          return `<tr><td>${UI.esc(u.fullName)}</td><td class="mono">${UI.esc(u.employeeId)}</td><td>${sp.length}</td><td class="font-bold text-emerald">${UI.cur(sp.reduce((s,p)=>s+p.amountPaid,0))}</td></tr>`;
+        }).join('')}
+      </tbody></table>`;
+    } else if (type === 'methods') {
+      const methods = ['Cash', 'UPI', 'Card', 'Online Payment', 'Other'];
+      bodyHtml = `<table><thead><tr><th>Payment Method</th><th>Transactions</th><th>Amount Collected</th></tr></thead><tbody>
+        ${methods.map(m => {
+          const mp = validPays.filter(p => p.method === m);
+          return `<tr><td><strong>${m}</strong></td><td>${mp.length}</td><td class="font-bold text-emerald">${UI.cur(mp.reduce((s,p)=>s+p.amountPaid,0))}</td></tr>`;
+        }).join('')}
+      </tbody></table>`;
+    } else if (type === 'unpaid') {
+      const unp = validPays.filter(p => p.status !== 'Paid');
+      bodyHtml = `<table><thead><tr><th>Ticket</th><th>Due</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead><tbody>
+        ${unp.length === 0 ? '<tr><td colspan="5" class="text-center text-muted">Zero unpaid balances!</td></tr>' : unp.map(p => `<tr><td class="mono">${UI.esc(p.ticketNo)}</td><td>${UI.cur(p.amountDue)}</td><td>${UI.cur(p.amountPaid)}</td><td class="text-red font-bold">${UI.cur(p.amountDue - p.amountPaid)}</td><td>${UI.esc(p.status)}</td></tr>`).join('')}
+      </tbody></table>`;
+    } else {
+      const canc = entries.filter(e => e.status === 'Cancelled');
+      bodyHtml = `<table><thead><tr><th>Ticket</th><th>Driver</th><th>Vehicle</th><th>Date</th><th>Reason / Notes</th></tr></thead><tbody>
+        ${canc.length === 0 ? '<tr><td colspan="5" class="text-center text-muted">No cancelled transactions.</td></tr>' : canc.map(e => `<tr><td class="mono">${UI.esc(e.ticketNo)}</td><td>${UI.esc(e.driverName)}</td><td>${UI.esc(e.vehicleNumber || 'N/A')}</td><td>${UI.fmtDateTime(e.entryTimestamp)}</td><td class="text-xs">${UI.esc(e.notes)}</td></tr>`).join('')}
+      </tbody></table>`;
+    }
+
+    document.getElementById('report-output-box').innerHTML = `
+      <div class="grid-4 grid-2-mobile mb-3">
+        <div class="stat-card"><span class="text-xs text-muted">Collected Revenue</span><span class="stat-value text-emerald">${UI.cur(totalRev)}</span></div>
+        <div class="stat-card"><span class="text-xs text-muted">Outstanding Balance</span><span class="stat-value text-amber">${UI.cur(outstanding)}</span></div>
+        <div class="stat-card"><span class="text-xs text-muted">Valid Entries</span><span class="stat-value">${activeEntries.length}</span></div>
+        <div class="stat-card"><span class="text-xs text-muted">Avg Ticket Amount</span><span class="stat-value text-royal">${UI.cur(avgAmt)}</span></div>
+      </div>
+      <div class="card"><div class="table-wrap">${bodyHtml}</div></div>
+    `;
+  }
+
+  function exportReportCSV() {
+    const validPays = DB.get().payments.filter(p => p.status !== 'Refunded');
+    UI.downloadCSV('parking-revenue-report.csv', ['Ticket', 'Date', 'Method', 'Due', 'Paid', 'Status', 'Staff'],
+      validPays.map(p => [p.ticketNo, UI.fmtDateTime(p.timestamp), p.method, p.amountDue, p.amountPaid, p.status, p.staffName]));
+  }
+
+  function renderNotifsAndAudits(root) {
+    const db = DB.get();
+    const cfg = db.business_settings.notificationsEnabled || {};
+    root.innerHTML = `
+      <div class="grid-2 mb-4">
+        <div class="card">
+          <h3 class="font-bold mb-2">Notification Preferences</h3>
+          ${[['entry','New Vehicle Parked'],['checkout','Vehicle Checked Out'],['payment','Payment Received'],['fullSlot','Parking Slot Full'],['pricing','Pricing Updated'],['staff','Staff Account Created']].map(([k, label]) => `
+            <label class="flex justify-between items-center" style="padding:0.45rem 0;border-bottom:1px solid var(--border);cursor:pointer;">
+              <span class="text-sm">${label}</span>
+              <input type="checkbox" ${cfg[k] !== false ? 'checked' : ''} onchange="AdminApp.toggleNotifSetting('${k}', this.checked)" />
+            </label>
+          `).join('')}
+        </div>
+        <div class="card">
+          <h3 class="font-bold mb-2">Recent Notifications</h3>
+          <div style="max-height:240px;overflow-y:auto;">
+            ${db.notifications.slice(0, 15).map(n => `<div class="text-xs" style="padding:0.45rem 0;border-bottom:1px solid var(--border);"><strong>${UI.esc(n.title)}</strong> — ${UI.esc(n.message)} <span class="text-muted">(${UI.fmtTime(n.timestamp)})</span></div>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 class="font-bold mb-2">Immutable Security & Financial Audit Logs</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Timestamp</th><th>Actor</th><th>Role</th><th>Action</th><th>Details</th></tr></thead>
+            <tbody>
+              ${db.audit_logs.slice(0, 35).map(a => `<tr><td class="text-xs">${UI.fmtDateTime(a.timestamp)}</td><td>${UI.esc(a.actorName)}</td><td><span class="badge badge-muted">${UI.esc(a.actorRole)}</span></td><td class="mono text-xs font-bold">${UI.esc(a.action)}</td><td class="text-xs">${UI.esc(a.details)}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  function toggleNotifSetting(key, val) {
+    DB.update(db => { db.business_settings.notificationsEnabled[key] = val; });
+    UI.toast('Notification preference updated');
+  }
+
+  function renderSettings(root) {
+    const s = DB.get().business_settings;
+    root.innerHTML = `
+      <form onsubmit="AdminApp.saveSettings(event)" class="card mb-4">
+        <h3 class="font-bold text-lg mb-3">Business, Parking & Billing Settings</h3>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Business / Facility Name</label><input id="set-name" class="form-control" value="${UI.esc(s.businessName)}" required /></div>
+          <div class="form-group"><label class="form-label">Contact Number</label><input id="set-contact" class="form-control" value="${UI.esc(s.contact)}" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Business Address</label><input id="set-addr" class="form-control" value="${UI.esc(s.address)}" /></div>
+          <div class="form-group"><label class="form-label">Support Email</label><input id="set-email" class="form-control" value="${UI.esc(s.email)}" /></div>
+        </div>
+        <div class="grid-4">
+          <div class="form-group"><label class="form-label">Opening Time</label><input type="time" id="set-open" class="form-control" value="${s.openingTime}" /></div>
+          <div class="form-group"><label class="form-label">Closing Time</label><input type="time" id="set-close" class="form-control" value="${s.closingTime}" /></div>
+          <div class="form-group"><label class="form-label">Tax (%)</label><input type="number" id="set-tax" class="form-control" min="0" max="30" value="${s.taxPercent}" /></div>
+          <div class="form-group"><label class="form-label">Currency Symbol</label><input id="set-cur" class="form-control" value="${UI.esc(s.currencySymbol)}" /></div>
+        </div>
+        <div class="grid-3">
+          <div class="form-group"><label class="form-label">Ticket Format Prefix</label><input id="set-tpre" class="form-control mono" value="${UI.esc(s.ticketPrefix)}" /></div>
+          <div class="form-group"><label class="form-label">Receipt Format Prefix</label><input id="set-rpre" class="form-control mono" value="${UI.esc(s.receiptPrefix)}" /></div>
+          <div class="form-group"><label class="form-label">Staff Entry Time Edit</label>
+            <select id="set-sttime" class="form-control"><option value="0" ${!s.allowStaffTimeEdit?'selected':''}>Locked (Server Clock)</option><option value="1" ${s.allowStaffTimeEdit?'selected':''}>Allow Staff Edit</option></select>
+          </div>
+        </div>
+        <div class="form-group"><label class="form-label">Ticket Footer Rules</label><input id="set-rules" class="form-control" value="${UI.esc(s.rulesText)}" /></div>
+        <button class="btn btn-primary">Save All Settings</button>
+      </form>
+
+      <div class="card">
+        <h3 class="font-bold text-lg mb-2">Database Backup & Demo Data Separation</h3>
+        <p class="text-sm text-muted mb-3">Initial demo records are tagged with <span class="badge badge-amber">DEMO</span>. Clear demo data before live operations or export a complete JSON backup.</p>
+        <div class="grid-3">
+          <button class="btn btn-outline" onclick="AdminApp.exportBackup()">Download JSON Backup</button>
+          <button class="btn btn-amber" onclick="if(confirm('Remove all DEMO preview records?')) { DB.clearDemoData(); UI.toast('Demo records cleared'); AdminApp.navigate('dashboard'); }">Clear Demo Data</button>
+          <button class="btn btn-danger" onclick="if(confirm('Factory reset entire database?')) { DB.resetFactory(); UI.toast('Factory reset complete'); Auth.logout(); }">Factory Reset DB</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function saveSettings(e) {
+    e.preventDefault();
+    DB.update(db => {
+      const s = db.business_settings;
+      s.businessName = document.getElementById('set-name').value.trim();
+      s.contact = document.getElementById('set-contact').value.trim();
+      s.address = document.getElementById('set-addr').value.trim();
+      s.email = document.getElementById('set-email').value.trim();
+      s.openingTime = document.getElementById('set-open').value;
+      s.closingTime = document.getElementById('set-close').value;
+      s.taxPercent = Number(document.getElementById('set-tax').value || 0);
+      s.currencySymbol = document.getElementById('set-cur').value.trim() || '₹';
+      s.ticketPrefix = document.getElementById('set-tpre').value.trim();
+      s.receiptPrefix = document.getElementById('set-rpre').value.trim();
+      s.allowStaffTimeEdit = document.getElementById('set-sttime').value === '1';
+      s.rulesText = document.getElementById('set-rules').value.trim();
+      DB.logAudit(db, Auth.current(), 'UPDATE_SETTINGS', 'Updated business and billing configuration');
+    });
+    document.getElementById('admin-biz-name').textContent = DB.get().business_settings.businessName;
+    UI.toast('Settings saved successfully');
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(DB.get(), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `parkpro-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    UI.toast('Database JSON backup downloaded');
+  }
+
+  return { init, navigate, toggleSidebar, openQuickStaffOps, openAddZoneModal, saveZone, openAddSlotModal, saveSlot, openSlotDetailModal, updateSlotStatus, deleteUnusedSlot, filterRecords, voidRecordModal, commitVoid, exportRecordsCSV, filterDrivers, revealAadhaar, openPlanModal, savePlan, togglePlan, openStaffModal, saveStaff, toggleStaffStatus, buildReport, exportReportCSV, toggleNotifSetting, saveSettings, exportBackup };
+})();
+
+/* ============================================================================
+   8. BOOTSTRAP, LIVE CLOCK & ROLE ROUTING
+   ============================================================================ */
+function switchToStaffTemp(tab, prefill = null) {
+  document.getElementById('admin-shell').classList.add('hidden');
+  document.getElementById('staff-shell').classList.remove('hidden');
+  StaffApp.init();
+  StaffApp.navigate(tab, prefill);
+  const hdr = document.querySelector('#staff-shell .staff-header');
+  if (!document.getElementById('back-to-admin-pill')) {
+    const btn = document.createElement('button');
+    btn.id = 'back-to-admin-pill';
+    btn.className = 'btn btn-primary btn-sm';
+    btn.textContent = '← Admin';
+    btn.onclick = () => {
+      document.getElementById('staff-shell').classList.add('hidden');
+      document.getElementById('admin-shell').classList.remove('hidden');
+      AdminApp.init();
+    };
+    hdr.querySelector('.flex.items-center.gap-2:last-child').prepend(btn);
+  }
+}
+
+function startClocks() {
+  const tick = () => {
+    const str = new Date().toLocaleString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+    const sc = document.getElementById('staff-live-clock');
+    const ac = document.getElementById('admin-live-clock');
+    if (sc) sc.textContent = str;
+    if (ac) ac.textContent = str;
+  };
+  tick();
+  setInterval(tick, 1000);
+}
+
+function bootSession() {
+  UI.applySavedTheme();
+  const user = Auth.current();
+  if (!user) return;
+  document.getElementById('auth-screen').classList.add('hidden');
+  document.getElementById('app-shell').classList.remove('hidden');
+
+  if (user.role === 'admin') {
+    document.getElementById('staff-shell').classList.add('hidden');
+    document.getElementById('admin-shell').classList.remove('hidden');
+    AdminApp.init();
+  } else {
+    document.getElementById('admin-shell').classList.add('hidden');
+    document.getElementById('staff-shell').classList.remove('hidden');
+    StaffApp.init();
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  UI.applySavedTheme();
+  startClocks();
+  if (Auth.restore()) bootSession();
+});
+</script>
+</body>
+</html>

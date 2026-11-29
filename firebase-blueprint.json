@@ -1,0 +1,254 @@
+{
+  "entities": {
+    "CoAdmin": {
+      "title": "CoAdmin",
+      "description": "Co-Admin account created exclusively by Main Admin Buildolive4@gmail.com with name and credential hash.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "credentialKey": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdByEmail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "credentialKey", "active", "createdByEmail", "createdAt", "updatedAt"]
+    },
+    "CoAdminKey": {
+      "title": "CoAdminKey",
+      "description": "Opaque SHA-256 credential lookup document for Co-Admin login and real-time revocation.",
+      "type": "object",
+      "properties": {
+        "coAdminId": { "type": "string" },
+        "name": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coAdminId", "name", "active", "createdAt"]
+    },
+    "ActiveCoAdminSession": {
+      "title": "ActiveCoAdminSession",
+      "description": "Maps authenticated Google UID to verified Co-Admin key.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "coAdminId": { "type": "string" },
+        "credentialKey": { "type": "string" },
+        "name": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "coAdminId", "credentialKey", "name", "createdAt"]
+    },
+    "StaffAccount": {
+      "title": "StaffAccount",
+      "description": "Staff member managed by Main Admin or Co-Admin.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "mobile": { "type": "string" },
+        "email": { "type": "string" },
+        "credentialKey": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "employeeId", "mobile", "credentialKey", "active", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "StaffKey": {
+      "title": "StaffKey",
+      "description": "Opaque SHA-256 credential lookup document for Staff login and revocation.",
+      "type": "object",
+      "properties": {
+        "staffId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["staffId", "fullName", "employeeId", "active", "createdAt"]
+    },
+    "ActiveStaffSession": {
+      "title": "ActiveStaffSession",
+      "description": "Maps authenticated Google UID to verified Staff key.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "staffId": { "type": "string" },
+        "credentialKey": { "type": "string" },
+        "fullName": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "staffId", "credentialKey", "fullName", "employeeId", "createdAt"]
+    },
+    "ParkingZone": {
+      "title": "ParkingZone",
+      "type": "object",
+      "description": "Parking facility zone.",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "name", "description", "createdAt", "updatedAt"]
+    },
+    "ParkingSlot": {
+      "title": "ParkingSlot",
+      "type": "object",
+      "description": "Individual parking slot within a zone.",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "zoneId": { "type": "string" },
+        "code": { "type": "string" },
+        "status": { "type": "string", "enum": ["Available", "Occupied", "Reserved", "Maintenance"] },
+        "currentEntryId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "zoneId", "code", "status", "currentEntryId", "createdAt", "updatedAt"]
+    },
+    "PricingPlan": {
+      "title": "PricingPlan",
+      "type": "object",
+      "description": "Rate plan per vehicle type.",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "name": { "type": "string" },
+        "vehicleType": { "type": "string" },
+        "firstHourRate": { "type": "integer" },
+        "additionalHourRate": { "type": "integer" },
+        "dailyRate": { "type": "integer" },
+        "monthlyRate": { "type": "integer" },
+        "graceMinutes": { "type": "integer" },
+        "overnightCharge": { "type": "integer" },
+        "maxDailyCharge": { "type": "integer" },
+        "roundUpHour": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "name", "vehicleType", "firstHourRate", "additionalHourRate", "dailyRate", "monthlyRate", "graceMinutes", "overnightCharge", "maxDailyCharge", "roundUpHour", "active", "createdAt", "updatedAt"]
+    },
+    "Driver": {
+      "title": "Driver",
+      "type": "object",
+      "description": "Registered driver record.",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "mobile": { "type": "string" },
+        "address": { "type": "string" },
+        "aadhaarMasked": { "type": "string" },
+        "aadhaarEnc": { "type": "string" },
+        "licenseNo": { "type": "string" },
+        "notes": { "type": "string" },
+        "totalVisits": { "type": "integer" },
+        "totalSpent": { "type": "integer" },
+        "lastVisitMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "fullName", "mobile", "totalVisits", "totalSpent", "lastVisitMillis", "createdAt", "updatedAt"]
+    },
+    "ParkingEntry": {
+      "title": "ParkingEntry",
+      "type": "object",
+      "description": "Parking entry & checkout ticket record.",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "ticketNo": { "type": "string" },
+        "driverId": { "type": "string" },
+        "driverName": { "type": "string" },
+        "driverMobile": { "type": "string" },
+        "vehicleNumber": { "type": "string" },
+        "vehicleType": { "type": "string" },
+        "vehicleModel": { "type": "string" },
+        "vehicleColor": { "type": "string" },
+        "vehicleCategory": { "type": "string" },
+        "parkingType": { "type": "string" },
+        "slotId": { "type": "string" },
+        "slotCode": { "type": "string" },
+        "zoneName": { "type": "string" },
+        "entryTimestampMillis": { "type": "integer" },
+        "exitTimestampMillis": { "type": "integer" },
+        "status": { "type": "string", "enum": ["Parked", "CheckedOut", "Cancelled"] },
+        "staffId": { "type": "string" },
+        "staffName": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "notes": { "type": "string" },
+        "billAmount": { "type": "integer" },
+        "paidAmount": { "type": "integer" },
+        "paymentMethod": { "type": "string" },
+        "paymentStatus": { "type": "string" },
+        "paymentRef": { "type": "string" },
+        "receiptNo": { "type": "string" },
+        "discountAmount": { "type": "integer" },
+        "discountReason": { "type": "string" },
+        "billableHours": { "type": "integer" },
+        "totalMinutes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ticketNo", "driverId", "driverName", "driverMobile", "vehicleType", "parkingType", "entryTimestampMillis", "status", "staffId", "staffName", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "type": "object",
+      "description": "Immutable security & operational audit event.",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "actorUid": { "type": "string" },
+        "actorName": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "action": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "actorUid", "actorName", "actorRole", "action", "details", "createdAt"]
+    },
+    "BusinessSettings": {
+      "title": "BusinessSettings",
+      "type": "object",
+      "description": "Facility settings & prefixes.",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "businessName": { "type": "string" },
+        "address": { "type": "string" },
+        "contact": { "type": "string" },
+        "email": { "type": "string" },
+        "openingTime": { "type": "string" },
+        "closingTime": { "type": "string" },
+        "capacity": { "type": "integer" },
+        "currencySymbol": { "type": "string" },
+        "taxPercent": { "type": "integer" },
+        "ticketPrefix": { "type": "string" },
+        "receiptPrefix": { "type": "string" },
+        "allowStaffTimeEdit": { "type": "boolean" },
+        "rulesText": { "type": "string" },
+        "ticketCounter": { "type": "integer" },
+        "receiptCounter": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "businessName", "currencySymbol", "taxPercent", "ticketPrefix", "receiptPrefix", "allowStaffTimeEdit", "ticketCounter", "receiptCounter", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/co_admins/{coAdminId}": { "schema": { "$ref": "#/entities/CoAdmin" }, "description": "Co-Admin directory managed exclusively by Main Admin." },
+    "/co_admin_keys/{credKey}": { "schema": { "$ref": "#/entities/CoAdminKey" }, "description": "SHA-256 credential keys for Co-Admin login & instant revocation." },
+    "/active_coadmin_uids/{uid}": { "schema": { "$ref": "#/entities/ActiveCoAdminSession" }, "description": "Verified active Co-Admin Google UID sessions." },
+    "/staff_accounts/{staffId}": { "schema": { "$ref": "#/entities/StaffAccount" }, "description": "Staff accounts managed by Admin/Co-Admin." },
+    "/staff_keys/{credKey}": { "schema": { "$ref": "#/entities/StaffKey" }, "description": "SHA-256 credential keys for Staff login." },
+    "/active_staff_uids/{uid}": { "schema": { "$ref": "#/entities/ActiveStaffSession" }, "description": "Verified active Staff Google UID sessions." },
+    "/parking_zones/{zoneId}": { "schema": { "$ref": "#/entities/ParkingZone" }, "description": "Parking zones." },
+    "/parking_slots/{slotId}": { "schema": { "$ref": "#/entities/ParkingSlot" }, "description": "Parking slots." },
+    "/pricing_plans/{planId}": { "schema": { "$ref": "#/entities/PricingPlan" }, "description": "Vehicle pricing plans." },
+    "/drivers/{driverId}": { "schema": { "$ref": "#/entities/Driver" }, "description": "Driver profiles." },
+    "/parking_entries/{entryId}": { "schema": { "$ref": "#/entities/ParkingEntry" }, "description": "Parking entries, bills, and payment receipts." },
+    "/audit_logs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Immutable operational audit logs." },
+    "/app_settings/{settingId}": { "schema": { "$ref": "#/entities/BusinessSettings" }, "description": "Facility settings document." }
+  }
+}

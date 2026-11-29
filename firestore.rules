@@ -1,0 +1,394 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Helper Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isMainAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'buildolive4@gmail.com';
+    }
+    function isCoAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/active_coadmin_uids/$(request.auth.uid)) &&
+        exists(/databases/$(database)/documents/co_admin_keys/$(get(/databases/$(database)/documents/active_coadmin_uids/$(request.auth.uid)).data.credentialKey)) &&
+        get(/databases/$(database)/documents/co_admin_keys/$(get(/databases/$(database)/documents/active_coadmin_uids/$(request.auth.uid)).data.credentialKey)).data.active == true;
+    }
+    function isAnyAdmin() {
+      return isMainAdmin() || isCoAdmin();
+    }
+    function isStaffMember() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/active_staff_uids/$(request.auth.uid)) &&
+        exists(/databases/$(database)/documents/staff_keys/$(get(/databases/$(database)/documents/active_staff_uids/$(request.auth.uid)).data.credentialKey)) &&
+        get(/databases/$(database)/documents/staff_keys/$(get(/databases/$(database)/documents/active_staff_uids/$(request.auth.uid)).data.credentialKey)).data.active == true;
+    }
+    function isWorkspaceMember() {
+      return isAnyAdmin() || isStaffMember();
+    }
+
+    // 3. Entity Validators
+    function isValidCoAdmin(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.credentialKey is string && data.credentialKey.size() == 64 &&
+        data.active is bool &&
+        data.createdByEmail is string && data.createdByEmail.size() <= 120 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCoAdminKey(data) {
+      return data.coAdminId is string && isValidId(data.coAdminId) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.active is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidActiveCoAdminSession(data) {
+      return data.userId == request.auth.uid &&
+        data.coAdminId is string && isValidId(data.coAdminId) &&
+        data.credentialKey is string && data.credentialKey.size() == 64 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidStaffAccount(data) {
+      return data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80 &&
+        data.employeeId is string && data.employeeId.size() >= 2 && data.employeeId.size() <= 40 &&
+        data.mobile is string && data.mobile.size() >= 6 && data.mobile.size() <= 20 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+        data.credentialKey is string && data.credentialKey.size() == 64 &&
+        data.active is bool &&
+        data.createdByUid is string && data.createdByUid.size() <= 128 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStaffKey(data) {
+      return data.staffId is string && isValidId(data.staffId) &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80 &&
+        data.employeeId is string && data.employeeId.size() >= 2 && data.employeeId.size() <= 40 &&
+        data.active is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidActiveStaffSession(data) {
+      return data.userId == request.auth.uid &&
+        data.staffId is string && isValidId(data.staffId) &&
+        data.credentialKey is string && data.credentialKey.size() == 64 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80 &&
+        data.employeeId is string && data.employeeId.size() >= 2 && data.employeeId.size() <= 40 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidParkingZone(data) {
+      return data.workspaceId == 'parkpro_main' &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.description is string && data.description.size() <= 200 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidParkingSlot(data) {
+      return data.workspaceId == 'parkpro_main' &&
+        data.zoneId is string && isValidId(data.zoneId) &&
+        data.code is string && data.code.size() >= 1 && data.code.size() <= 30 &&
+        data.status in ['Available', 'Occupied', 'Reserved', 'Maintenance'] &&
+        data.currentEntryId is string && data.currentEntryId.size() <= 128 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPricingPlan(data) {
+      return data.workspaceId == 'parkpro_main' &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.vehicleType is string && data.vehicleType.size() >= 1 && data.vehicleType.size() <= 50 &&
+        data.firstHourRate is int && data.firstHourRate >= 0 && data.firstHourRate <= 100000 &&
+        data.additionalHourRate is int && data.additionalHourRate >= 0 && data.additionalHourRate <= 100000 &&
+        data.dailyRate is int && data.dailyRate >= 0 && data.dailyRate <= 500000 &&
+        data.monthlyRate is int && data.monthlyRate >= 0 && data.monthlyRate <= 5000000 &&
+        data.graceMinutes is int && data.graceMinutes >= 0 && data.graceMinutes <= 180 &&
+        data.overnightCharge is int && data.overnightCharge >= 0 && data.overnightCharge <= 100000 &&
+        data.maxDailyCharge is int && data.maxDailyCharge >= 0 && data.maxDailyCharge <= 500000 &&
+        data.roundUpHour is bool &&
+        data.active is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDriver(data) {
+      return data.workspaceId == 'parkpro_main' &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+        data.mobile is string && data.mobile.size() >= 6 && data.mobile.size() <= 20 &&
+        (!('address' in data) || (data.address is string && data.address.size() <= 300)) &&
+        (!('aadhaarMasked' in data) || (data.aadhaarMasked is string && data.aadhaarMasked.size() <= 30)) &&
+        (!('aadhaarEnc' in data) || (data.aadhaarEnc is string && data.aadhaarEnc.size() <= 200)) &&
+        (!('licenseNo' in data) || (data.licenseNo is string && data.licenseNo.size() <= 50)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 400)) &&
+        data.totalVisits is int && data.totalVisits >= 0 &&
+        data.totalSpent is int && data.totalSpent >= 0 &&
+        data.lastVisitMillis is int && data.lastVisitMillis >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidParkingEntry(data) {
+      return data.workspaceId == 'parkpro_main' &&
+        data.ticketNo is string && data.ticketNo.size() >= 3 && data.ticketNo.size() <= 60 &&
+        data.driverId is string && data.driverId.size() >= 1 && data.driverId.size() <= 128 &&
+        data.driverName is string && data.driverName.size() >= 1 && data.driverName.size() <= 100 &&
+        data.driverMobile is string && data.driverMobile.size() >= 6 && data.driverMobile.size() <= 20 &&
+        (!('vehicleNumber' in data) || (data.vehicleNumber is string && data.vehicleNumber.size() <= 40)) &&
+        data.vehicleType is string && data.vehicleType.size() >= 1 && data.vehicleType.size() <= 50 &&
+        (!('vehicleModel' in data) || (data.vehicleModel is string && data.vehicleModel.size() <= 80)) &&
+        (!('vehicleColor' in data) || (data.vehicleColor is string && data.vehicleColor.size() <= 40)) &&
+        (!('vehicleCategory' in data) || (data.vehicleCategory is string && data.vehicleCategory.size() <= 40)) &&
+        data.parkingType is string && data.parkingType.size() >= 1 && data.parkingType.size() <= 50 &&
+        (!('slotId' in data) || (data.slotId is string && data.slotId.size() <= 128)) &&
+        (!('slotCode' in data) || (data.slotCode is string && data.slotCode.size() <= 30)) &&
+        (!('zoneName' in data) || (data.zoneName is string && data.zoneName.size() <= 80)) &&
+        data.entryTimestampMillis is int && data.entryTimestampMillis > 0 &&
+        (!('exitTimestampMillis' in data) || data.exitTimestampMillis is int) &&
+        data.status in ['Parked', 'CheckedOut', 'Cancelled'] &&
+        data.staffId is string && data.staffId.size() >= 1 && data.staffId.size() <= 128 &&
+        data.staffName is string && data.staffName.size() >= 1 && data.staffName.size() <= 100 &&
+        data.createdByUid is string && data.createdByUid.size() <= 128 &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 400)) &&
+        (!('billAmount' in data) || (data.billAmount is int && data.billAmount >= 0)) &&
+        (!('paidAmount' in data) || (data.paidAmount is int && data.paidAmount >= 0)) &&
+        (!('paymentMethod' in data) || (data.paymentMethod is string && data.paymentMethod.size() <= 40)) &&
+        (!('paymentStatus' in data) || (data.paymentStatus is string && data.paymentStatus.size() <= 40)) &&
+        (!('paymentRef' in data) || (data.paymentRef is string && data.paymentRef.size() <= 100)) &&
+        (!('receiptNo' in data) || (data.receiptNo is string && data.receiptNo.size() <= 60)) &&
+        (!('discountAmount' in data) || (data.discountAmount is int && data.discountAmount >= 0)) &&
+        (!('discountReason' in data) || (data.discountReason is string && data.discountReason.size() <= 200)) &&
+        (!('billableHours' in data) || (data.billableHours is int && data.billableHours >= 0)) &&
+        (!('totalMinutes' in data) || (data.totalMinutes is int && data.totalMinutes >= 0)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAuditLog(data) {
+      return data.workspaceId == 'parkpro_main' &&
+        data.actorUid == request.auth.uid &&
+        data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100 &&
+        data.actorRole is string && data.actorRole.size() >= 1 && data.actorRole.size() <= 40 &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+        data.details is string && data.details.size() <= 500 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidBusinessSettings(data) {
+      return data.workspaceId == 'parkpro_main' &&
+        data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 120 &&
+        (!('address' in data) || (data.address is string && data.address.size() <= 300)) &&
+        (!('contact' in data) || (data.contact is string && data.contact.size() <= 40)) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+        (!('openingTime' in data) || (data.openingTime is string && data.openingTime.size() <= 20)) &&
+        (!('closingTime' in data) || (data.closingTime is string && data.closingTime.size() <= 20)) &&
+        (!('capacity' in data) || (data.capacity is int && data.capacity >= 1 && data.capacity <= 100000)) &&
+        data.currencySymbol is string && data.currencySymbol.size() >= 1 && data.currencySymbol.size() <= 8 &&
+        data.taxPercent is int && data.taxPercent >= 0 && data.taxPercent <= 50 &&
+        data.ticketPrefix is string && data.ticketPrefix.size() >= 1 && data.ticketPrefix.size() <= 30 &&
+        data.receiptPrefix is string && data.receiptPrefix.size() >= 1 && data.receiptPrefix.size() <= 30 &&
+        data.allowStaffTimeEdit is bool &&
+        (!('rulesText' in data) || (data.rulesText is string && data.rulesText.size() <= 500)) &&
+        data.ticketCounter is int && data.ticketCounter >= 0 &&
+        data.receiptCounter is int && data.receiptCounter >= 0 &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 4. Co-Admin Collections (MAIN ADMIN ONLY for management!)
+    match /co_admins/{coAdminId} {
+      allow get: if isMainAdmin() && isValidId(coAdminId);
+      allow list: if isMainAdmin();
+      allow create: if isMainAdmin() && isValidId(coAdminId) &&
+        incoming().keys().hasAll(['name', 'credentialKey', 'active', 'createdByEmail', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['name', 'credentialKey', 'active', 'createdByEmail', 'createdAt', 'updatedAt']) &&
+        isValidCoAdmin(incoming());
+      allow update: if isMainAdmin() && isValidId(coAdminId) &&
+        incoming().createdAt == existing().createdAt &&
+        isValidCoAdmin(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'credentialKey', 'active', 'updatedAt']);
+      allow delete: if isMainAdmin() && isValidId(coAdminId);
+    }
+
+    match /co_admin_keys/{credKey} {
+      // Exact SHA-256 doc lookup only — NO list queries allowed!
+      allow get: if isSignedIn() && credKey is string && credKey.size() == 64 && credKey.matches('^[a-f0-9]{64}$');
+      allow list: if false;
+      allow create: if isMainAdmin() && credKey.size() == 64 && credKey.matches('^[a-f0-9]{64}$') &&
+        incoming().keys().hasAll(['coAdminId', 'name', 'active', 'createdAt']) &&
+        incoming().keys().hasOnly(['coAdminId', 'name', 'active', 'createdAt']) &&
+        isValidCoAdminKey(incoming());
+      allow update: if isMainAdmin() && isValidCoAdminKey(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'active']);
+      allow delete: if isMainAdmin();
+    }
+
+    match /active_coadmin_uids/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isMainAdmin());
+      allow list: if isMainAdmin();
+      allow create, update: if isSignedIn() && isValidId(uid) && request.auth.uid == uid &&
+        incoming().keys().hasAll(['userId', 'coAdminId', 'credentialKey', 'name', 'createdAt']) &&
+        incoming().keys().hasOnly(['userId', 'coAdminId', 'credentialKey', 'name', 'createdAt']) &&
+        isValidActiveCoAdminSession(incoming()) &&
+        exists(/databases/$(database)/documents/co_admin_keys/$(incoming().credentialKey)) &&
+        get(/databases/$(database)/documents/co_admin_keys/$(incoming().credentialKey)).data.active == true &&
+        get(/databases/$(database)/documents/co_admin_keys/$(incoming().credentialKey)).data.coAdminId == incoming().coAdminId;
+      allow delete: if isMainAdmin() || (isSignedIn() && request.auth.uid == uid);
+    }
+
+    // 5. Staff Accounts & Session Keys (Main Admin & Co-Admin can manage; Staff cannot)
+    match /staff_accounts/{staffId} {
+      allow get: if isAnyAdmin() && isValidId(staffId);
+      allow list: if isAnyAdmin();
+      allow create: if isAnyAdmin() && isValidId(staffId) &&
+        incoming().keys().hasAll(['fullName', 'employeeId', 'mobile', 'credentialKey', 'active', 'createdByUid', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['fullName', 'employeeId', 'mobile', 'email', 'credentialKey', 'active', 'createdByUid', 'createdAt', 'updatedAt']) &&
+        incoming().createdByUid == request.auth.uid &&
+        isValidStaffAccount(incoming());
+      allow update: if isAnyAdmin() && isValidId(staffId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().createdByUid == existing().createdByUid &&
+        isValidStaffAccount(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'employeeId', 'mobile', 'email', 'credentialKey', 'active', 'updatedAt']);
+      allow delete: if isAnyAdmin() && isValidId(staffId);
+    }
+
+    match /staff_keys/{credKey} {
+      allow get: if isSignedIn() && credKey is string && credKey.size() == 64 && credKey.matches('^[a-f0-9]{64}$');
+      allow list: if false;
+      allow create: if isAnyAdmin() && credKey.size() == 64 && credKey.matches('^[a-f0-9]{64}$') &&
+        incoming().keys().hasAll(['staffId', 'fullName', 'employeeId', 'active', 'createdAt']) &&
+        incoming().keys().hasOnly(['staffId', 'fullName', 'employeeId', 'active', 'createdAt']) &&
+        isValidStaffKey(incoming());
+      allow update: if isAnyAdmin() && isValidStaffKey(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'employeeId', 'active']);
+      allow delete: if isAnyAdmin();
+    }
+
+    match /active_staff_uids/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAnyAdmin());
+      allow list: if isAnyAdmin();
+      allow create, update: if isSignedIn() && isValidId(uid) && request.auth.uid == uid &&
+        incoming().keys().hasAll(['userId', 'staffId', 'credentialKey', 'fullName', 'employeeId', 'createdAt']) &&
+        incoming().keys().hasOnly(['userId', 'staffId', 'credentialKey', 'fullName', 'employeeId', 'createdAt']) &&
+        isValidActiveStaffSession(incoming()) &&
+        exists(/databases/$(database)/documents/staff_keys/$(incoming().credentialKey)) &&
+        get(/databases/$(database)/documents/staff_keys/$(incoming().credentialKey)).data.active == true &&
+        get(/databases/$(database)/documents/staff_keys/$(incoming().credentialKey)).data.staffId == incoming().staffId;
+      allow delete: if isAnyAdmin() || (isSignedIn() && request.auth.uid == uid);
+    }
+
+    // 6. Parking Zones & Slots
+    match /parking_zones/{zoneId} {
+      allow get: if isWorkspaceMember() && isValidId(zoneId);
+      allow list: if isWorkspaceMember() && resource.data.workspaceId == 'parkpro_main';
+      allow create: if isAnyAdmin() && isValidId(zoneId) && isValidParkingZone(incoming());
+      allow update: if isAnyAdmin() && isValidId(zoneId) && isValidParkingZone(incoming()) &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isAnyAdmin() && isValidId(zoneId);
+    }
+
+    match /parking_slots/{slotId} {
+      allow get: if isWorkspaceMember() && isValidId(slotId);
+      allow list: if isWorkspaceMember() && resource.data.workspaceId == 'parkpro_main';
+      allow create: if isAnyAdmin() && isValidId(slotId) && isValidParkingSlot(incoming());
+      allow update: if isWorkspaceMember() && isValidId(slotId) && isValidParkingSlot(incoming()) &&
+        incoming().createdAt == existing().createdAt && (
+          isAnyAdmin() ||
+          (isStaffMember() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'currentEntryId', 'updatedAt']))
+        );
+      allow delete: if isAnyAdmin() && isValidId(slotId);
+    }
+
+    // 7. Pricing Plans
+    match /pricing_plans/{planId} {
+      allow get: if isWorkspaceMember() && isValidId(planId);
+      allow list: if isWorkspaceMember() && resource.data.workspaceId == 'parkpro_main';
+      allow create: if isAnyAdmin() && isValidId(planId) && isValidPricingPlan(incoming());
+      allow update: if isAnyAdmin() && isValidId(planId) && isValidPricingPlan(incoming()) &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isAnyAdmin() && isValidId(planId);
+    }
+
+    // 8. Drivers
+    match /drivers/{driverId} {
+      allow get: if isWorkspaceMember() && isValidId(driverId);
+      allow list: if isWorkspaceMember() && resource.data.workspaceId == 'parkpro_main';
+      allow create: if isWorkspaceMember() && isValidId(driverId) && isValidDriver(incoming());
+      allow update: if isWorkspaceMember() && isValidId(driverId) && isValidDriver(incoming()) &&
+        incoming().createdAt == existing().createdAt && (
+          isAnyAdmin() ||
+          (isStaffMember() && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'address', 'aadhaarMasked', 'aadhaarEnc', 'licenseNo', 'notes', 'totalVisits', 'totalSpent', 'lastVisitMillis', 'updatedAt']))
+        );
+      allow delete: if isAnyAdmin() && isValidId(driverId);
+    }
+
+    // 9. Parking Entries (Transactions, Bills, Payments, Receipts)
+    match /parking_entries/{entryId} {
+      allow get: if isWorkspaceMember() && isValidId(entryId);
+      allow list: if isWorkspaceMember() && resource.data.workspaceId == 'parkpro_main';
+      allow create: if isWorkspaceMember() && isValidId(entryId) &&
+        incoming().createdByUid == request.auth.uid &&
+        isValidParkingEntry(incoming());
+      allow update: if isWorkspaceMember() && isValidId(entryId) && isValidParkingEntry(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().createdByUid == existing().createdByUid && (
+          isAnyAdmin() ||
+          (
+            isStaffMember() &&
+            existing().status == 'Parked' &&
+            incoming().status in ['Parked', 'CheckedOut'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'exitTimestampMillis', 'status', 'billAmount', 'paidAmount',
+              'paymentMethod', 'paymentStatus', 'paymentRef', 'receiptNo',
+              'billableHours', 'totalMinutes', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAnyAdmin() && isValidId(entryId);
+    }
+
+    // 10. Audit Logs (Append-only for workspace members; readable & deletable only by Main Admin/Co-Admin)
+    match /audit_logs/{logId} {
+      allow get: if isAnyAdmin() && isValidId(logId);
+      allow list: if isAnyAdmin() && resource.data.workspaceId == 'parkpro_main';
+      allow create: if isWorkspaceMember() && isValidId(logId) && isValidAuditLog(incoming());
+      allow update: if false;
+      allow delete: if isMainAdmin() && isValidId(logId);
+    }
+
+    // 11. Business Settings (Main Admin & Co-Admin can edit; Staff can read & increment ticket/receipt counters safely)
+    match /app_settings/{settingId} {
+      allow get: if isWorkspaceMember() && isValidId(settingId);
+      allow list: if isWorkspaceMember() && resource.data.workspaceId == 'parkpro_main';
+      allow create: if isAnyAdmin() && isValidId(settingId) && isValidBusinessSettings(incoming());
+      allow update: if isWorkspaceMember() && isValidId(settingId) && isValidBusinessSettings(incoming()) && (
+        isAnyAdmin() ||
+        (isStaffMember() && incoming().diff(existing()).affectedKeys().hasOnly(['ticketCounter', 'receiptCounter', 'updatedAt']))
+      );
+      allow delete: if isMainAdmin() && isValidId(settingId);
+    }
+  }
+}

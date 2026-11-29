@@ -1,0 +1,6 @@
+{
+  "name": "ParkPro",
+  "description": "Smart parking management app with Admin, Co-Admin, and Staff panels, local Room database storage, real-time sync, and Google Drive export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
