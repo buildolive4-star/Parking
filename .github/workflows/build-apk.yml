@@ -69,48 +69,101 @@ jobs:
           python3 - <<'PY'
           import base64, os, re, subprocess, sys
 
-          def decode_to_file(raw: str, out_path: str) -> bool:
-              cleaned = raw.strip().strip('"').strip("'")
-              cleaned = re.sub(r"\s+", "", cleaned)
-              if not cleaned:
-                  return False
-              cleaned = cleaned.replace("-", "+").replace("_", "/")
-              pad = len(cleaned) % 4
-              if pad:
-                  cleaned += "=" * (4 - pad)
-              try:
-                  data = base64.b64decode(cleaned, validate=True)
-              except Exception:
-                  try:
-                      data = base64.b64decode(cleaned)
-                  except Exception:
-                      return False
+          def try_validate_keystore(data: bytes, out_path: str, label: str) -> bool:
               if len(data) < 100:
+                  print(f"[{label}] Decoded bytes too small ({len(data)} bytes).")
                   return False
               with open(out_path, "wb") as f:
                   f.write(data)
               res = subprocess.run(
-                  ["keytool", "-list", "-keystore", out_path, "-storepass", "android"],
+                  ["keytool", "-list", "-keystore", out_path, "-alias", "androiddebugkey", "-storepass", "android"],
                   stdout=subprocess.PIPE,
                   stderr=subprocess.PIPE,
+                  text=True,
               )
-              return res.returncode == 0
+              if res.returncode == 0:
+                  return True
+              print(f"[{label}] keytool rejected keystore (exit {res.returncode}): {res.stderr.strip() or res.stdout.strip()}")
+              return False
+
+          def decode_to_file(raw: str, out_path: str, label: str) -> bool:
+              text = raw.strip().strip('"').strip("'")
+              if "base64," in text[:128]:
+                  text = text.split("base64,", 1)[1]
+              cleaned = re.sub(r"\s+", "", text)
+              print(f"[{label}] Cleaned input length: {len(cleaned)}")
+              if not cleaned:
+                  return False
+              cleaned = cleaned.replace("-", "+").replace("_", "/")
+              pad = len(cleaned) % 4
+              if pad == 1:
+                  print(f"[{label}] Invalid base64 length ({len(cleaned)} mod 4 == 1); likely truncated.")
+                  return False
+              if pad:
+                  cleaned += "=" * (4 - pad)
+              try:
+                  data = base64.b64decode(cleaned, validate=True)
+              except Exception as e:
+                  print(f"[{label}] Strict base64 decode failed ({e}); trying non-strict decode.")
+                  try:
+                      data = base64.b64decode(cleaned)
+                  except Exception as e2:
+                      print(f"[{label}] Base64 decode failed completely: {e2}")
+                      return False
+              if try_validate_keystore(data, out_path, label):
+                  return True
+              # Check if double-base64 encoded
+              try:
+                  inner = data.decode("ascii").strip()
+                  inner_clean = re.sub(r"\s+", "", inner)
+                  if len(inner_clean) > 100 and len(inner_clean) % 4 != 1:
+                      if len(inner_clean) % 4:
+                          inner_clean += "=" * (4 - (len(inner_clean) % 4))
+                      data2 = base64.b64decode(inner_clean)
+                      if try_validate_keystore(data2, out_path, f"{label}-double-b64"):
+                          return True
+              except Exception:
+                  pass
+              return False
 
           secret_val = os.environ.get("DEBUG_KEYSTORE_BASE64", "")
           used_source = None
 
-          if secret_val and decode_to_file(secret_val, "debug.keystore"):
+          if secret_val and decode_to_file(secret_val, "debug.keystore", "secret"):
               used_source = "GitHub Secret DEBUG_KEYSTORE_BASE64"
           elif os.path.isfile("debug.keystore.base64"):
               if secret_val:
-                  print("::warning::DEBUG_KEYSTORE_BASE64 secret could not be decoded as a valid keystore; falling back to repository debug.keystore.base64.")
+                  print("::warning::DEBUG_KEYSTORE_BASE64 secret could not be decoded as a valid keystore; using repository debug.keystore.base64.")
               with open("debug.keystore.base64", "r", encoding="utf-8") as f:
-                  if decode_to_file(f.read(), "debug.keystore"):
+                  if decode_to_file(f.read(), "debug.keystore", "repo-file"):
                       used_source = "repository debug.keystore.base64"
+          else:
+              print("[repo-file] debug.keystore.base64 not found in repository.")
 
           if not used_source:
-              print("::error::Could not decode a valid debug.keystore from DEBUG_KEYSTORE_BASE64 or debug.keystore.base64.")
-              sys.exit(1)
+              print("::warning::Neither DEBUG_KEYSTORE_BASE64 nor debug.keystore.base64 produced a valid keystore. Generating a fresh debug.keystore (register its SHA1/SHA256 in Firebase Console for Google Sign-In).")
+              if os.path.exists("debug.keystore"):
+                  os.remove("debug.keystore")
+              gen = subprocess.run(
+                  [
+                      "keytool", "-genkeypair", "-v",
+                      "-keystore", "debug.keystore",
+                      "-storepass", "android",
+                      "-alias", "androiddebugkey",
+                      "-keypass", "android",
+                      "-keyalg", "RSA",
+                      "-keysize", "2048",
+                      "-validity", "10000",
+                      "-dname", "CN=Android Debug,O=Android,C=US",
+                  ],
+                  stdout=subprocess.PIPE,
+                  stderr=subprocess.PIPE,
+                  text=True,
+              )
+              if gen.returncode != 0:
+                  print(f"::error::Failed to generate fallback debug.keystore: {gen.stderr}")
+                  sys.exit(1)
+              used_source = "freshly generated debug.keystore"
 
           print(f"debug.keystore ready from {used_source}.")
           PY
