@@ -260,32 +260,45 @@ jobs:
             cp .env.example .env
           fi
 
-      - name: Verify google-services.json structure
+      - name: Verify google-services.json & keystore SHA-1 parity
         run: |
+          KEYSTORE_SHA1="$(keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android | sed -n 's/.*SHA1:[[:space:]]*//p' | tr -d ':' | tr '[:upper:]' '[:lower:]' | head -n 1)"
+          echo "Active debug.keystore SHA1: $KEYSTORE_SHA1"
+          export KEYSTORE_SHA1
           python3 - <<'PY'
-          import json, sys
+          import json, os, sys
           try:
               with open("app/google-services.json", "r", encoding="utf-8") as f:
                   data = json.load(f)
           except Exception as e:
               print(f"::error::app/google-services.json is not valid JSON: {e}")
               sys.exit(1)
+          project_id = data.get("project_info", {}).get("project_id", "")
           clients = data.get("client", [])
-          pkgs = [
-              c.get("client_info", {}).get("android_client_info", {}).get("package_name", "")
-              for c in clients
-          ]
-          has_web_oauth = any(
-              oc.get("client_type") == 3
-              for c in clients
-              for oc in c.get("oauth_client", [])
+          target = next(
+              (c for c in clients if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == "com.aistudio.parkpro.xkmqzn"),
+              None,
           )
-          print(f"Configured Android package(s) in google-services.json: {pkgs}")
+          if not target:
+              print("::error::google-services.json does not contain package 'com.aistudio.parkpro.xkmqzn'.")
+              sys.exit(1)
+          oauths = target.get("oauth_client", [])
+          has_web_oauth = any(oc.get("client_type") == 3 for oc in oauths)
+          cert_hashes = [
+              oc.get("android_info", {}).get("certificate_hash", "").lower()
+              for oc in oauths
+              if oc.get("client_type") == 1
+          ]
+          keystore_sha1 = os.environ.get("KEYSTORE_SHA1", "").lower()
+          print(f"Firebase project_id: {project_id}")
           print(f"Web OAuth client (client_type=3) present: {has_web_oauth}")
-          if "com.aistudio.parkpro.xkmqzn" not in pkgs:
-              print("::warning::google-services.json does not contain package 'com.aistudio.parkpro.xkmqzn'. Update package_name in Firebase Console or app/build.gradle.kts.")
+          print(f"Android OAuth SHA-1 hashes in google-services.json: {cert_hashes}")
           if not has_web_oauth:
-              print("::warning::No Web OAuth client (client_type=3) in google-services.json yet. Enable Google Sign-In in Firebase Console and re-download google-services.json.")
+              print("::error::No Web OAuth client (client_type=3) in google-services.json.")
+              sys.exit(1)
+          if keystore_sha1 and keystore_sha1 not in cert_hashes:
+              print(f"::error::debug.keystore SHA1 ({keystore_sha1}) does not match google-services.json SHA1 ({cert_hashes}). Google Sign-In will fail!")
+              sys.exit(1)
           PY
 
       - name: Set up Gradle 9.3.1
