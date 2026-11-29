@@ -42,36 +42,100 @@ jobs:
           "$SDKMANAGER" --install "platform-tools" "build-tools;36.0.0" "platforms;android-36"
           "$SDKMANAGER" --install "platforms;android-36.1" || true
 
-      - name: Decode google-services.json from GitHub Secrets
+      - name: Prepare google-services.json
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
-            echo "::error::GOOGLE_SERVICES_JSON secret is empty or missing."
-            exit 1
-          fi
-          TRIMMED="$(printf '%s' "$GOOGLE_SERVICES_JSON" | sed -e 's/^[[:space:]]*//')"
-          if [[ "$TRIMMED" == \{* ]]; then
-            printf '%s\n' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-          else
-            printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '\n\r ' | base64 -d > app/google-services.json
-          fi
-          if [ ! -s app/google-services.json ]; then
-            echo "::error::app/google-services.json could not be created."
-            exit 1
-          fi
-          echo "google-services.json written successfully."
+          python3 - <<'PY'
+          import base64, json, os, re, sys
 
-      - name: Decode debug.keystore from GitHub Secrets
+          def parse_gs(raw: str):
+              text = raw.strip()
+              if not text:
+                  return None
+              if not text.startswith("{"):
+                  try:
+                      cleaned = re.sub(r"\s+", "", text).replace("-", "+").replace("_", "/")
+                      if len(cleaned) % 4:
+                          cleaned += "=" * (4 - (len(cleaned) % 4))
+                      text = base64.b64decode(cleaned).decode("utf-8")
+                  except Exception:
+                      return None
+              try:
+                  return json.loads(text)
+              except Exception:
+                  return None
+
+          def is_complete(data) -> bool:
+              if not isinstance(data, dict):
+                  return False
+              for c in data.get("client", []):
+                  pkg = c.get("client_info", {}).get("android_client_info", {}).get("package_name")
+                  if pkg == "com.aistudio.parkpro.xkmqzn":
+                      if any(oc.get("client_type") == 3 for oc in c.get("oauth_client", [])):
+                          return True
+              return False
+
+          repo_data = None
+          if os.path.isfile("app/google-services.json"):
+              with open("app/google-services.json", "r", encoding="utf-8") as f:
+                  repo_data = parse_gs(f.read())
+
+          secret_data = parse_gs(os.environ.get("GOOGLE_SERVICES_JSON", ""))
+
+          if is_complete(secret_data):
+              with open("app/google-services.json", "w", encoding="utf-8") as f:
+                  json.dump(secret_data, f, indent=2)
+              print("Using complete google-services.json from GitHub Secret GOOGLE_SERVICES_JSON.")
+          elif is_complete(repo_data):
+              print("Using provisioned app/google-services.json from repository (has Web OAuth client).")
+          elif secret_data is not None:
+              with open("app/google-services.json", "w", encoding="utf-8") as f:
+                  json.dump(secret_data, f, indent=2)
+              print("Using google-services.json from GitHub Secret GOOGLE_SERVICES_JSON.")
+          elif repo_data is not None:
+              print("Using app/google-services.json from repository.")
+          else:
+              print("::error::No valid google-services.json found in repository or GOOGLE_SERVICES_JSON secret.")
+              sys.exit(1)
+          PY
+
+      - name: Prepare debug.keystore
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
           python3 - <<'PY'
-          import base64, os, re, subprocess, sys
+          import base64, json, os, re, subprocess, sys
+
+          def expected_hashes():
+              hashes = set()
+              try:
+                  with open("app/google-services.json", "r", encoding="utf-8") as f:
+                      data = json.load(f)
+                  for c in data.get("client", []):
+                      if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == "com.aistudio.parkpro.xkmqzn":
+                          for oc in c.get("oauth_client", []):
+                              h = oc.get("android_info", {}).get("certificate_hash")
+                              if h:
+                                  hashes.add(h.lower())
+              except Exception:
+                  pass
+              return hashes
+
+          def get_sha1_compact(ks_path: str) -> str:
+              res = subprocess.run(
+                  ["keytool", "-list", "-v", "-keystore", ks_path, "-alias", "androiddebugkey", "-storepass", "android"],
+                  stdout=subprocess.PIPE,
+                  stderr=subprocess.PIPE,
+                  text=True,
+              )
+              if res.returncode != 0:
+                  return ""
+              m = re.search(r"SHA1:\s*([0-9A-Fa-f:]+)", res.stdout)
+              return m.group(1).replace(":", "").lower() if m else ""
 
           def try_validate_keystore(data: bytes, out_path: str, label: str) -> bool:
               if len(data) < 100:
-                  print(f"[{label}] Decoded bytes too small ({len(data)} bytes).")
                   return False
               with open(out_path, "wb") as f:
                   f.write(data)
@@ -83,7 +147,7 @@ jobs:
               )
               if res.returncode == 0:
                   return True
-              print(f"[{label}] keytool rejected keystore (exit {res.returncode}): {res.stderr.strip() or res.stdout.strip()}")
+              print(f"[{label}] keytool rejected keystore: {res.stderr.strip() or res.stdout.strip()}")
               return False
 
           def decode_to_file(raw: str, out_path: str, label: str) -> bool:
@@ -91,54 +155,51 @@ jobs:
               if "base64," in text[:128]:
                   text = text.split("base64,", 1)[1]
               cleaned = re.sub(r"\s+", "", text)
-              print(f"[{label}] Cleaned input length: {len(cleaned)}")
               if not cleaned:
                   return False
               cleaned = cleaned.replace("-", "+").replace("_", "/")
               pad = len(cleaned) % 4
               if pad == 1:
-                  print(f"[{label}] Invalid base64 length ({len(cleaned)} mod 4 == 1); likely truncated.")
                   return False
               if pad:
                   cleaned += "=" * (4 - pad)
               try:
-                  data = base64.b64decode(cleaned, validate=True)
-              except Exception as e:
-                  print(f"[{label}] Strict base64 decode failed ({e}); trying non-strict decode.")
-                  try:
-                      data = base64.b64decode(cleaned)
-                  except Exception as e2:
-                      print(f"[{label}] Base64 decode failed completely: {e2}")
-                      return False
+                  data = base64.b64decode(cleaned)
+              except Exception:
+                  return False
               if try_validate_keystore(data, out_path, label):
                   return True
-              # Check if double-base64 encoded
               try:
-                  inner = data.decode("ascii").strip()
-                  inner_clean = re.sub(r"\s+", "", inner)
-                  if len(inner_clean) > 100 and len(inner_clean) % 4 != 1:
-                      if len(inner_clean) % 4:
-                          inner_clean += "=" * (4 - (len(inner_clean) % 4))
-                      data2 = base64.b64decode(inner_clean)
-                      if try_validate_keystore(data2, out_path, f"{label}-double-b64"):
+                  inner = re.sub(r"\s+", "", data.decode("ascii").strip())
+                  if len(inner) > 100 and len(inner) % 4 != 1:
+                      if len(inner) % 4:
+                          inner += "=" * (4 - (len(inner) % 4))
+                      if try_validate_keystore(base64.b64decode(inner), out_path, f"{label}-double-b64"):
                           return True
               except Exception:
                   pass
               return False
 
+          gs_hashes = expected_hashes()
           secret_val = os.environ.get("DEBUG_KEYSTORE_BASE64", "")
           used_source = None
 
-          if secret_val and decode_to_file(secret_val, "debug.keystore", "secret"):
-              used_source = "GitHub Secret DEBUG_KEYSTORE_BASE64"
-          elif os.path.isfile("debug.keystore.base64"):
-              if secret_val:
-                  print("::warning::DEBUG_KEYSTORE_BASE64 secret could not be decoded as a valid keystore; using repository debug.keystore.base64.")
+          # Prefer whichever keystore matches google-services.json certificate_hash
+          if os.path.isfile("debug.keystore.base64"):
               with open("debug.keystore.base64", "r", encoding="utf-8") as f:
-                  if decode_to_file(f.read(), "debug.keystore", "repo-file"):
-                      used_source = "repository debug.keystore.base64"
-          else:
-              print("[repo-file] debug.keystore.base64 not found in repository.")
+                  if decode_to_file(f.read(), "debug.keystore.repo", "repo-file"):
+                      if not gs_hashes or get_sha1_compact("debug.keystore.repo") in gs_hashes:
+                          os.replace("debug.keystore.repo", "debug.keystore")
+                          used_source = "repository debug.keystore.base64 (matched google-services.json)"
+
+          if not used_source and secret_val and decode_to_file(secret_val, "debug.keystore", "secret"):
+              used_source = "GitHub Secret DEBUG_KEYSTORE_BASE64"
+
+          if not used_source and os.path.isfile("debug.keystore.repo"):
+              os.replace("debug.keystore.repo", "debug.keystore")
+              used_source = "repository debug.keystore.base64"
+          elif os.path.isfile("debug.keystore.repo"):
+              os.remove("debug.keystore.repo")
 
           if not used_source:
               print("::warning::Neither DEBUG_KEYSTORE_BASE64 nor debug.keystore.base64 produced a valid keystore. Generating a fresh debug.keystore (register its SHA1/SHA256 in Firebase Console for Google Sign-In).")
