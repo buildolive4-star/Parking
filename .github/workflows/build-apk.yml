@@ -72,7 +72,13 @@ jobs:
               for c in data.get("client", []):
                   pkg = c.get("client_info", {}).get("android_client_info", {}).get("package_name")
                   if pkg == "com.aistudio.parkpro.xkmqzn":
-                      if any(oc.get("client_type") == 3 for oc in c.get("oauth_client", [])):
+                      oauths = c.get("oauth_client", [])
+                      has_web = any(oc.get("client_type") == 3 for oc in oauths)
+                      has_android = any(
+                          oc.get("client_type") == 1 and oc.get("android_info", {}).get("certificate_hash")
+                          for oc in oauths
+                      )
+                      if has_web and has_android:
                           return True
               return False
 
@@ -90,7 +96,7 @@ jobs:
               print("Using complete google-services.json from GitHub Secret GOOGLE_SERVICES_JSON.")
           elif is_complete(repo_data):
               chosen = repo_data
-              print("Using provisioned app/google-services.json from repository (has Web OAuth client).")
+              print("Using provisioned app/google-services.json from repository (has Android + Web OAuth clients).")
           elif secret_data is not None:
               chosen = secret_data
               with open("app/google-services.json", "w", encoding="utf-8") as f:

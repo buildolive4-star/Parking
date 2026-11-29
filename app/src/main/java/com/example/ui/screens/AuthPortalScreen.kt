@@ -181,9 +181,14 @@ fun GoogleAuthGateScreen(onAuthSuccess: () -> Unit) {
                                 errorMessage = msg
                             },
                             scope = scope,
-                            onAuthCancelled = {
+                            onAuthCancelled = { reason ->
                                 isLoading = false
-                                errorMessage = "Sign-in was cancelled. Please select a Google account to continue."
+                                val detail = reason?.takeIf { it.isNotBlank() }
+                                errorMessage = if (detail != null) {
+                                    "Sign-in was cancelled ($detail). Please select a Google account to continue."
+                                } else {
+                                    "Sign-in was cancelled. Please select a Google account to continue."
+                                }
                             }
                         )
                     },

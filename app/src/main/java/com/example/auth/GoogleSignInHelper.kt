@@ -87,7 +87,7 @@ object GoogleSignInHelper {
         onAuthSuccess: () -> Unit,
         onAuthError: (String) -> Unit,
         scope: CoroutineScope,
-        onAuthCancelled: () -> Unit = {}
+        onAuthCancelled: (String?) -> Unit = {}
     ) {
         val clientId = resolveWebClientId(context) ?: run {
             onAuthError("Google Sign-In configuration missing: enable Google Sign-In in Firebase Console and update google-services.json")
@@ -113,7 +113,7 @@ object GoogleSignInHelper {
                 }
             } catch (e: GetCredentialCancellationException) {
                 Log.w(TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
-                onAuthCancelled()
+                onAuthCancelled(e.message)
             } catch (e: NoCredentialException) {
                 Log.w(TAG, "No Google account available on device: ${e.message}", e)
                 onAuthError("No Google account found on this device. Please sign in to Google on your phone first.")
