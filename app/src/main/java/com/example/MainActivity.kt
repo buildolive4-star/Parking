@@ -12,6 +12,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -43,9 +44,6 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -58,22 +56,20 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
-    trySend(currentUser)
-    val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-        trySend(firebaseAuth.currentUser)
-    }
-    addAuthStateListener(listener)
-    awaitClose { removeAuthStateListener(listener) }
-}
-
 @Composable
 private fun ParkProRoot() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember { CredentialManager.create(context) }
-    val firebaseUser by remember { Firebase.auth.authStateFlow() }
-        .collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
+    var firebaseUser by remember { mutableStateOf<FirebaseUser?>(Firebase.auth.currentUser) }
+
+    DisposableEffect(Unit) {
+        val listener = FirebaseAuth.AuthStateListener { auth ->
+            firebaseUser = auth.currentUser
+        }
+        Firebase.auth.addAuthStateListener(listener)
+        onDispose { Firebase.auth.removeAuthStateListener(listener) }
+    }
 
     var autoSignInDone by remember { mutableStateOf(Firebase.auth.currentUser != null) }
 
@@ -82,7 +78,10 @@ private fun ParkProRoot() {
             GoogleSignInHelper.attemptAutoSignIn(
                 context = context,
                 credentialManager = credentialManager,
-                onAuthSuccess = { autoSignInDone = true },
+                onAuthSuccess = {
+                    firebaseUser = Firebase.auth.currentUser
+                    autoSignInDone = true
+                },
                 onUnauthenticated = { autoSignInDone = true },
                 scope = scope
             )
@@ -103,14 +102,23 @@ private fun ParkProRoot() {
     val user = firebaseUser
     if (user == null) {
         ParkProTheme(darkTheme = false) {
-            GoogleAuthGateScreen(onAuthSuccess = { autoSignInDone = true })
+            GoogleAuthGateScreen(
+                onAuthSuccess = {
+                    firebaseUser = Firebase.auth.currentUser
+                    autoSignInDone = true
+                }
+            )
         }
     } else {
         key(user.uid) {
             AuthenticatedWorkspace(
                 user = user,
                 onGoogleSignOut = {
-                    GoogleSignInHelper.signOut(credentialManager = credentialManager, scope = scope)
+                    GoogleSignInHelper.signOut(
+                        credentialManager = credentialManager,
+                        scope = scope,
+                        onSignOutComplete = { firebaseUser = null }
+                    )
                 }
             )
         }
@@ -166,6 +174,11 @@ private fun AuthenticatedWorkspace(
     ParkProTheme(darkTheme = session.isDarkTheme) {
         Box(modifier = Modifier.fillMaxSize()) {
             when {
+                session.role == UserRole.NONE && session.isBusy -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
                 session.role == UserRole.NONE -> {
                     RoleAccessPortalScreen(
                         googleEmail = user.email ?: "",

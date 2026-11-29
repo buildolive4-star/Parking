@@ -104,6 +104,12 @@ class ParkProViewModel(
     val isMainAdminEmailUser: Boolean
         get() = currentUserEmail.equals(MAIN_ADMIN_EMAIL, ignoreCase = true) && isEmailVerified
 
+    init {
+        if (isMainAdminEmailUser) {
+            enterMainAdminPanel()
+        }
+    }
+
     fun clearToast() {
         _toastMessage.value = null
     }
@@ -133,7 +139,7 @@ class ParkProViewModel(
     fun enterMainAdminPanel() {
         if (!isMainAdminEmailUser) {
             _session.value = _session.value.copy(
-                authError = "Main Admin access is restricted exclusively to $MAIN_ADMIN_EMAIL"
+                authError = "Admin access requires valid credentials."
             )
             return
         }
@@ -155,7 +161,7 @@ class ParkProViewModel(
 
     fun loginAsCoAdmin(name: String, password: String) {
         if (name.isBlank() || password.isBlank()) {
-            _session.value = _session.value.copy(authError = "Enter Co-Admin name and password.")
+            _session.value = _session.value.copy(authError = "Enter Admin name and password.")
             return
         }
         viewModelScope.launch {
@@ -176,7 +182,7 @@ class ParkProViewModel(
             }.onFailure { err ->
                 _session.value = _session.value.copy(
                     isBusy = false,
-                    authError = err.message ?: "Co-Admin authentication failed."
+                    authError = err.message ?: "Admin authentication failed."
                 )
             }
         }
@@ -257,7 +263,7 @@ class ParkProViewModel(
                         actorName = "",
                         credentialKey = "",
                         isAdminSwitchingToStaff = false,
-                        forcedEvictionNotice = "Your Co-Admin access was removed by Main Admin ($MAIN_ADMIN_EMAIL). You have been returned to login."
+                        forcedEvictionNotice = "Your Admin access has been revoked. Please contact your administrator."
                     )
                 }
             }
@@ -554,7 +560,7 @@ class ParkProViewModel(
     // --- MAIN ADMIN ONLY: CO-ADMIN MANAGEMENT ---
     fun createCoAdmin(name: String, password: String) {
         if (_session.value.role != UserRole.MAIN_ADMIN || _session.value.dataMode != DataMode.CLOUD) {
-            _toastMessage.value = "Only Main Admin ($MAIN_ADMIN_EMAIL) in Cloud mode can create Co-Admins."
+            _toastMessage.value = "Unauthorized action."
             return
         }
         viewModelScope.launch {
@@ -568,7 +574,7 @@ class ParkProViewModel(
 
     fun removeCoAdmin(coAdmin: CoAdminAccount) {
         if (_session.value.role != UserRole.MAIN_ADMIN || _session.value.dataMode != DataMode.CLOUD) {
-            _toastMessage.value = "Only Main Admin ($MAIN_ADMIN_EMAIL) can remove Co-Admins."
+            _toastMessage.value = "Unauthorized action."
             return
         }
         viewModelScope.launch {

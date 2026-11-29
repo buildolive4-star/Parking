@@ -172,7 +172,7 @@ class ParkProCloudRepository(private val db: FirebaseFirestore) {
             val uid = requireUserId()
             val keyDoc = db.collection("co_admin_keys").document(key).get().await()
             if (!keyDoc.exists() || keyDoc.getBoolean("active") != true) {
-                return Result.failure(IllegalArgumentException("Invalid Co-Admin name or password, or access was removed."))
+                return Result.failure(IllegalArgumentException("Invalid Admin name or password, or access was disabled."))
             }
             val coAdminId = keyDoc.getString("coAdminId") ?: ""
             val verifiedName = keyDoc.getString("name") ?: cleanName
@@ -184,7 +184,7 @@ class ParkProCloudRepository(private val db: FirebaseFirestore) {
                 "createdAt" to FieldValue.serverTimestamp()
             )
             db.collection("active_coadmin_uids").document(uid).set(sessionPayload).await()
-            logAudit(verifiedName, "CO_ADMIN", "CO_ADMIN_LOGIN", "Co-Admin signed in")
+            logAudit(verifiedName, "ADMIN", "ADMIN_LOGIN", "Admin signed in")
             Result.success(CoAdminAccount(id = coAdminId, name = verifiedName, credentialKey = key, active = true))
         } catch (e: CancellationException) {
             throw e

@@ -177,7 +177,7 @@ fun AdminPanelScreen(
                         text = when {
                             session.dataMode == DataMode.LOCAL_PRACTICE -> "LOCAL ROOM DB ADMIN"
                             session.role == UserRole.MAIN_ADMIN -> "MAIN ADMIN"
-                            else -> "CO-ADMIN (${session.actorName})"
+                            else -> "ADMIN (${session.actorName})"
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = RoyalBlue,
@@ -239,12 +239,12 @@ fun AdminPanelScreen(
                                         val pillText = when {
                                             session.dataMode == DataMode.LOCAL_PRACTICE -> "LOCAL ADMIN"
                                             session.role == UserRole.MAIN_ADMIN -> "MAIN ADMIN"
-                                            else -> "CO-ADMIN"
+                                            else -> "ADMIN"
                                         }
                                         StatusPill(
                                             text = pillText,
-                                            containerColor = if (session.role == UserRole.MAIN_ADMIN) RoyalBlueSoft else AmberSoft,
-                                            contentColor = if (session.role == UserRole.MAIN_ADMIN) RoyalBlue else Amber
+                                            containerColor = RoyalBlueSoft,
+                                            contentColor = RoyalBlue
                                         )
                                     }
                                 }
@@ -379,11 +379,28 @@ fun AdminPanelScreen(
                             localBackupSummary = localBackupSummary,
                             onShowMessage = onShowMessage
                         )
-                        AdminSection.SETTINGS_AUDITS -> AdminSettingsAuditsTab(
-                            settings = settings,
-                            auditLogs = auditLogs,
-                            onSaveSettings = { viewModel.saveSettings(it) }
-                        )
+                        AdminSection.SETTINGS_AUDITS -> {
+                            val filteredLogs = if (session.role == UserRole.MAIN_ADMIN) {
+                                auditLogs
+                            } else {
+                                auditLogs
+                                    .filter { it.action != "CREATE_CO_ADMIN" && it.action != "REMOVE_CO_ADMIN" }
+                                    .map { log ->
+                                        log.copy(
+                                            actorName = if (log.actorName.equals("Main Admin", ignoreCase = true)) "Admin" else log.actorName,
+                                            actorRole = if (log.actorRole == "MAIN_ADMIN" || log.actorRole == "CO_ADMIN") "ADMIN" else log.actorRole,
+                                            details = log.details
+                                                .replace("Main Admin", "Admin", ignoreCase = true)
+                                                .replace("Co-Admin", "Admin", ignoreCase = true)
+                                        )
+                                    }
+                            }
+                            AdminSettingsAuditsTab(
+                                settings = settings,
+                                auditLogs = filteredLogs,
+                                onSaveSettings = { viewModel.saveSettings(it) }
+                            )
+                        }
                     }
                 }
             }

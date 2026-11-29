@@ -127,7 +127,7 @@ fun GoogleAuthGateScreen(onAuthSuccess: () -> Unit) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Smart Parking Operations, Co-Admin Access & Drive Backup",
+                    text = "Smart Parking Operations, Admin Access & Drive Backup",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -141,13 +141,13 @@ fun GoogleAuthGateScreen(onAuthSuccess: () -> Unit) {
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text(
-                            text = "Main Admin Authority",
+                            text = "Workspace Sign-In",
                             style = MaterialTheme.typography.labelLarge,
                             color = RoyalBlue
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Sign in with Google. $MAIN_ADMIN_EMAIL has Main Admin control (Co-Admin creation/removal), while Co-Admins & Staff authenticate on the next screen.",
+                            text = "Sign in with your Google account to access ParkPro Staff and Admin operations.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -183,6 +183,7 @@ fun GoogleAuthGateScreen(onAuthSuccess: () -> Unit) {
                             scope = scope,
                             onAuthCancelled = {
                                 isLoading = false
+                                errorMessage = "Sign-in was cancelled. Please select a Google account to continue."
                             }
                         )
                     },
@@ -258,7 +259,7 @@ fun RoleAccessPortalScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "ParkPro Workspace",
+                        text = "ParkPro Home",
                         style = MaterialTheme.typography.headlineMedium,
                         color = Color.White,
                         fontWeight = FontWeight.Bold
@@ -315,7 +316,7 @@ fun RoleAccessPortalScreen(
                 }
             }
 
-            // Main Admin Direct Access Card (when signed in as Buildolive4@gmail.com)
+            // Main Admin Direct Access Card (ONLY visible when signed in as MAIN_ADMIN_EMAIL)
             if (isMainAdminEmail) {
                 Card(
                     modifier = Modifier
@@ -338,7 +339,7 @@ fun RoleAccessPortalScreen(
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Full control: Manage Co-Admins (create & force-remove), Staff, Pricing, Local Room DB & Google Drive Backups.",
+                            text = "Full control: Manage Admins, Staff, Pricing, Local Room DB & Google Drive Backups.",
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.88f)
                         )
@@ -360,7 +361,7 @@ fun RoleAccessPortalScreen(
                 }
             }
 
-            // Role Login Card (Co-Admin & Staff)
+            // Home Role Access Card (Admin & Staff)
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -373,26 +374,28 @@ fun RoleAccessPortalScreen(
                         Tab(
                             selected = selectedTab == 0,
                             onClick = { selectedTab = 0; onClearError() },
-                            text = { Text("Co-Admin Login") },
-                            icon = { Icon(Icons.Default.SupervisorAccount, contentDescription = null) }
+                            text = { Text("Admin") },
+                            icon = { Icon(Icons.Default.AdminPanelSettings, contentDescription = null) },
+                            modifier = Modifier.testTag("home_admin_tab")
                         )
                         Tab(
                             selected = selectedTab == 1,
                             onClick = { selectedTab = 1; onClearError() },
                             text = { Text("Staff Panel") },
-                            icon = { Icon(Icons.Default.Badge, contentDescription = null) }
+                            icon = { Icon(Icons.Default.Badge, contentDescription = null) },
+                            modifier = Modifier.testTag("home_staff_tab")
                         )
                     }
                     Spacer(modifier = Modifier.height(16.dp))
 
                     if (selectedTab == 0) {
                         Text(
-                            text = "Co-Admin Access",
+                            text = "Admin Access",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Enter the Name and Password given by Main Admin ($MAIN_ADMIN_EMAIL). Co-Admins can edit/delete records & save to Google Drive, but cannot create Co-Admins.",
+                            text = "Enter your Admin Name and Password to open the Admin Panel.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -400,7 +403,7 @@ fun RoleAccessPortalScreen(
                         OutlinedTextField(
                             value = coAdminName,
                             onValueChange = { coAdminName = it; onClearError() },
-                            label = { Text("Co-Admin Name") },
+                            label = { Text("Admin Name") },
                             leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
                             singleLine = true,
                             modifier = Modifier
@@ -431,7 +434,7 @@ fun RoleAccessPortalScreen(
                             if (session.isBusy) {
                                 CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
                             } else {
-                                Text("Enter Admin Panel as Co-Admin", fontWeight = FontWeight.Bold)
+                                Text("Open Admin Panel", fontWeight = FontWeight.Bold)
                             }
                         }
                     } else {
@@ -521,7 +524,7 @@ fun RoleAccessPortalScreen(
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Test Staff & Admin panels offline on this device using the local Room database + Google Drive export (does not sync to Cloud Main Admin).",
+                        text = "Test Staff & Admin panels offline on this device using the local Room database + Google Drive export (device-only, does not sync to Cloud).",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
