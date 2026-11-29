@@ -84,20 +84,35 @@ jobs:
           secret_data = parse_gs(os.environ.get("GOOGLE_SERVICES_JSON", ""))
 
           if is_complete(secret_data):
+              chosen = secret_data
               with open("app/google-services.json", "w", encoding="utf-8") as f:
                   json.dump(secret_data, f, indent=2)
               print("Using complete google-services.json from GitHub Secret GOOGLE_SERVICES_JSON.")
           elif is_complete(repo_data):
+              chosen = repo_data
               print("Using provisioned app/google-services.json from repository (has Web OAuth client).")
           elif secret_data is not None:
+              chosen = secret_data
               with open("app/google-services.json", "w", encoding="utf-8") as f:
                   json.dump(secret_data, f, indent=2)
               print("Using google-services.json from GitHub Secret GOOGLE_SERVICES_JSON.")
           elif repo_data is not None:
+              chosen = repo_data
               print("Using app/google-services.json from repository.")
           else:
               print("::error::No valid google-services.json found in repository or GOOGLE_SERVICES_JSON secret.")
               sys.exit(1)
+
+          project_id = chosen.get("project_info", {}).get("project_id", "")
+          print(f"Active Firebase project_id: {project_id}")
+          if project_id and project_id != "gen-lang-client-0723952664":
+              cfg_path = "app/src/main/res/values/firebase_applet_config.xml"
+              with open(cfg_path, "w", encoding="utf-8") as f:
+                  f.write('<?xml version="1.0" encoding="utf-8" standalone="no"?>\n')
+                  f.write("<resources>\n")
+                  f.write('    <string name="firestore_database_id" translatable="false">(default)</string>\n')
+                  f.write("</resources>\n")
+              print("Synced firestore_database_id to (default) for custom Firebase project.")
           PY
 
       - name: Prepare debug.keystore
