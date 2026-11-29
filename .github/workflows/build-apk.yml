@@ -66,14 +66,54 @@ jobs:
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
-          if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
-            printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > debug.keystore
-          elif [ -f debug.keystore.base64 ]; then
-            cat debug.keystore.base64 | tr -d '\n\r ' | base64 -d > debug.keystore
-          else
-            echo "::error::DEBUG_KEYSTORE_BASE64 secret is missing and debug.keystore.base64 was not found."
-            exit 1
-          fi
+          python3 - <<'PY'
+          import base64, os, re, subprocess, sys
+
+          def decode_to_file(raw: str, out_path: str) -> bool:
+              cleaned = raw.strip().strip('"').strip("'")
+              cleaned = re.sub(r"\s+", "", cleaned)
+              if not cleaned:
+                  return False
+              cleaned = cleaned.replace("-", "+").replace("_", "/")
+              pad = len(cleaned) % 4
+              if pad:
+                  cleaned += "=" * (4 - pad)
+              try:
+                  data = base64.b64decode(cleaned, validate=True)
+              except Exception:
+                  try:
+                      data = base64.b64decode(cleaned)
+                  except Exception:
+                      return False
+              if len(data) < 100:
+                  return False
+              with open(out_path, "wb") as f:
+                  f.write(data)
+              res = subprocess.run(
+                  ["keytool", "-list", "-keystore", out_path, "-storepass", "android"],
+                  stdout=subprocess.PIPE,
+                  stderr=subprocess.PIPE,
+              )
+              return res.returncode == 0
+
+          secret_val = os.environ.get("DEBUG_KEYSTORE_BASE64", "")
+          used_source = None
+
+          if secret_val and decode_to_file(secret_val, "debug.keystore"):
+              used_source = "GitHub Secret DEBUG_KEYSTORE_BASE64"
+          elif os.path.isfile("debug.keystore.base64"):
+              if secret_val:
+                  print("::warning::DEBUG_KEYSTORE_BASE64 secret could not be decoded as a valid keystore; falling back to repository debug.keystore.base64.")
+              with open("debug.keystore.base64", "r", encoding="utf-8") as f:
+                  if decode_to_file(f.read(), "debug.keystore"):
+                      used_source = "repository debug.keystore.base64"
+
+          if not used_source:
+              print("::error::Could not decode a valid debug.keystore from DEBUG_KEYSTORE_BASE64 or debug.keystore.base64.")
+              sys.exit(1)
+
+          print(f"debug.keystore ready from {used_source}.")
+          PY
           keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:" || true
 
       - name: Ensure .env and .env.example exist for Secrets Gradle Plugin
