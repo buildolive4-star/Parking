@@ -178,16 +178,56 @@ jobs:
             cp .env.example .env
           fi
 
+      - name: Verify google-services.json structure
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          try:
+              with open("app/google-services.json", "r", encoding="utf-8") as f:
+                  data = json.load(f)
+          except Exception as e:
+              print(f"::error::app/google-services.json is not valid JSON: {e}")
+              sys.exit(1)
+          clients = data.get("client", [])
+          pkgs = [
+              c.get("client_info", {}).get("android_client_info", {}).get("package_name", "")
+              for c in clients
+          ]
+          has_web_oauth = any(
+              oc.get("client_type") == 3
+              for c in clients
+              for oc in c.get("oauth_client", [])
+          )
+          print(f"Configured Android package(s) in google-services.json: {pkgs}")
+          print(f"Web OAuth client (client_type=3) present: {has_web_oauth}")
+          if "com.aistudio.parkpro.xkmqzn" not in pkgs:
+              print("::warning::google-services.json does not contain package 'com.aistudio.parkpro.xkmqzn'. Update package_name in Firebase Console or app/build.gradle.kts.")
+          if not has_web_oauth:
+              print("::warning::No Web OAuth client (client_type=3) in google-services.json yet. Enable Google Sign-In in Firebase Console and re-download google-services.json.")
+          PY
+
       - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.3.1"
 
       - name: Build Debug APK
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
+        run: gradle :app:assembleDebug --no-daemon --console=plain
 
-      - name: Verify APK output
-        run: ls -lh app/build/outputs/apk/debug/app-debug.apk
+      - name: Verify APK output & Publish Summary
+        run: |
+          ls -lh app/build/outputs/apk/debug/app-debug.apk
+          {
+            echo "### ParkPro Debug APK Ready"
+            echo ""
+            echo "- **Package Name (\`applicationId\`)**: \`com.aistudio.parkpro.xkmqzn\`"
+            echo "- **APK Path**: \`app/build/outputs/apk/debug/app-debug.apk\`"
+            echo ""
+            echo "#### Debug Keystore Fingerprints (Add in Firebase Console -> Project Settings)"
+            echo '```text'
+            keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload ParkPro Debug APK
         uses: actions/upload-artifact@v4
