@@ -137,7 +137,7 @@ fun PaperRow(label: String, value: String, boldValue: Boolean = false) {
 fun QrCodeCanvas(payload: String, modifier: Modifier = Modifier) {
     val matrix = remember(payload) { QrCodeGenerator.buildMatrix(payload) }
     val n = matrix.size
-    val pad = 2
+    val pad = 4
     val dim = n + pad * 2
     Box(
         modifier = modifier
@@ -146,7 +146,7 @@ fun QrCodeCanvas(payload: String, modifier: Modifier = Modifier) {
             .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
             .padding(8.dp)
     ) {
-        Canvas(modifier = Modifier.size(136.dp)) {
+        Canvas(modifier = Modifier.size(168.dp)) {
             val cell = size.width / dim
             for (r in 0 until n) {
                 for (c in 0 until n) {

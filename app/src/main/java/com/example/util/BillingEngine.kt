@@ -5,6 +5,7 @@ import com.example.data.model.BusinessSettings
 import com.example.data.model.ParkingEntry
 import com.example.data.model.PricingPlan
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlin.math.ceil
@@ -14,8 +15,21 @@ import kotlin.math.roundToLong
 object BillingEngine {
     fun findPlan(plans: List<PricingPlan>, vehicleType: String): PricingPlan {
         val active = plans.filter { it.active }
-        return active.firstOrNull { it.vehicleType == vehicleType }
-            ?: if (vehicleType == "Bus" || vehicleType == "Truck") {
+        return active.firstOrNull { it.vehicleType.equals(vehicleType, ignoreCase = true) }
+            ?: if (vehicleType == "10-12 Wheeler") {
+                PricingPlan(
+                    name = "10-12 Wheeler Daily",
+                    vehicleType = "10-12 Wheeler",
+                    firstHourRate = 0L,
+                    additionalHourRate = 0L,
+                    dailyRate = 100L,
+                    monthlyRate = 3000L,
+                    graceMinutes = 0L,
+                    overnightCharge = 0L,
+                    maxDailyCharge = 100L,
+                    roundUpHour = false
+                )
+            } else if (vehicleType == "Bus" || vehicleType == "Truck") {
                 active.firstOrNull { it.vehicleType == "Commercial Vehicle" }
             } else {
                 null
@@ -23,6 +37,30 @@ object BillingEngine {
             ?: active.firstOrNull { it.vehicleType == "Four Wheeler" }
             ?: active.firstOrNull()
             ?: PricingPlan(name = "Standard Fallback", vehicleType = vehicleType)
+    }
+
+    /**
+     * Returns calendar-day difference between entry date and exit date:
+     * Entry date = 0 (₹0), next calendar date = 1 (1x dailyRate), +2 dates = 2 (2x dailyRate), etc.
+     */
+    fun calendarDaysBetween(entryMillis: Long, exitMillis: Long): Long {
+        if (exitMillis <= entryMillis) return 0L
+        val entryCal = Calendar.getInstance().apply {
+            timeInMillis = entryMillis
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val exitCal = Calendar.getInstance().apply {
+            timeInMillis = exitMillis
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val diffMillis = max(0L, exitCal.timeInMillis - entryCal.timeInMillis)
+        return (diffMillis + 43_200_000L) / 86_400_000L
     }
 
     fun calculate(
@@ -43,16 +81,22 @@ object BillingEngine {
         var overnightCharge = 0L
         var billableHours = 0L
 
-        when (entry.parkingType) {
-            "Daily Parking" -> {
-                val days = max(1L, ceil(totalMinutes / 1440.0).toLong())
-                billableHours = days * 24L
-                val rate = if (plan.dailyRate > 0) plan.dailyRate else max(plan.maxDailyCharge, 200L)
-                baseCharge = rate * days
-            }
-            "Monthly Parking" -> {
+        val isCalendarDaily = entry.parkingType == "Daily Parking" || entry.vehicleType == "10-12 Wheeler"
+
+        when {
+            entry.parkingType == "Monthly Parking" -> {
                 billableHours = max(1L, ceil(totalMinutes / 60.0).toLong())
                 baseCharge = if (plan.monthlyRate > 0) plan.monthlyRate else 3000L
+            }
+            isCalendarDaily -> {
+                val calendarDays = calendarDaysBetween(entryTs, exitTs)
+                billableHours = calendarDays * 24L
+                val dailyRate = if (entry.vehicleType == "10-12 Wheeler") {
+                    if (plan.dailyRate > 0) plan.dailyRate else 100L
+                } else {
+                    if (plan.dailyRate > 0) plan.dailyRate else max(plan.maxDailyCharge, 100L)
+                }
+                baseCharge = calendarDays * dailyRate
             }
             else -> {
                 val grace = plan.graceMinutes
@@ -81,7 +125,8 @@ object BillingEngine {
         }
 
         val dayFmt = SimpleDateFormat("yyyyMMdd", Locale.US)
-        if (dayFmt.format(Date(entryTs)) != dayFmt.format(Date(exitTs)) &&
+        if (!isCalendarDaily &&
+            dayFmt.format(Date(entryTs)) != dayFmt.format(Date(exitTs)) &&
             totalMinutes >= 360L &&
             entry.parkingType == "Hourly Parking"
         ) {

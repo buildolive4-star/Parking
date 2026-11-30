@@ -6,7 +6,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -78,11 +80,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
+import com.example.R
 import com.example.data.model.BusinessSettings
 import com.example.data.model.DataMode
 import com.example.data.model.DriverProfile
@@ -114,6 +120,7 @@ private val VEHICLE_TYPES = listOf(
     "Three Wheeler",
     "Four Wheeler",
     "SUV",
+    "10-12 Wheeler",
     "Commercial Vehicle",
     "EV",
     "Bus",
@@ -760,7 +767,12 @@ private fun StaffNewEntryTab(
                     VEHICLE_TYPES.forEach { type ->
                         FilterChip(
                             selected = vehicleType == type,
-                            onClick = { vehicleType = type },
+                            onClick = {
+                                vehicleType = type
+                                if (type == "10-12 Wheeler") {
+                                    parkingType = "Daily Parking"
+                                }
+                            },
                             label = { Text(type) }
                         )
                     }
@@ -849,6 +861,18 @@ private fun StaffNewEntryTab(
                             label = { Text(pType) }
                         )
                     }
+                }
+                if (parkingType == "Daily Parking" || vehicleType == "10-12 Wheeler") {
+                    Text(
+                        text = if (vehicleType == "10-12 Wheeler") {
+                            "10-12 Wheeler Calendar Billing: Entry day ₹0 • +₹100 per next calendar date"
+                        } else {
+                            "Calendar-Day Billing: Entry day ₹0 • +Daily Rate per next calendar date"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = RoyalBlue,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
                 Text("Available Parking Slot", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(
@@ -944,13 +968,22 @@ private fun StaffCheckoutTab(
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var showQrLookupDialog by remember { mutableStateOf(false) }
-    var qrInput by remember { mutableStateOf("") }
+    var showFullQrDialog by remember { mutableStateOf(false) }
 
-    var paymentMethod by remember { mutableStateOf("Cash") }
+    var paymentMethod by remember { mutableStateOf("UPI") }
     var paymentRef by remember { mutableStateOf("") }
     var discountInput by remember { mutableStateOf("") }
     var discountReason by remember { mutableStateOf("") }
     var paidInput by remember { mutableStateOf("") }
+    var exitMillisSnapshot by remember { mutableStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(selectedEntry?.id) {
+        discountInput = ""
+        discountReason = ""
+        paymentRef = ""
+        showFullQrDialog = false
+        exitMillisSnapshot = System.currentTimeMillis()
+    }
 
     val activeParked = remember(entries, searchQuery) {
         entries.filter { it.status == "Parked" }.filter { e ->
@@ -965,21 +998,23 @@ private fun StaffCheckoutTab(
     val isAdminRole = session.role == UserRole.MAIN_ADMIN || session.role == UserRole.CO_ADMIN
     val discountVal = if (isAdminRole) (discountInput.toLongOrNull() ?: 0L).coerceAtLeast(0L) else 0L
 
-    val breakdown = remember(selectedEntry, plans, settings, discountVal) {
+    val breakdown = remember(selectedEntry?.id, plans, settings, discountVal, exitMillisSnapshot) {
         selectedEntry?.let {
             BillingEngine.calculate(
                 entry = it,
                 plans = plans,
                 settings = settings,
-                customExitMillis = System.currentTimeMillis(),
+                customExitMillis = exitMillisSnapshot,
                 discount = discountVal
             )
         }
     }
 
-    LaunchedEffect(breakdown?.finalAmount) {
+    LaunchedEffect(selectedEntry?.id, breakdown?.finalAmount) {
         if (breakdown != null) {
             paidInput = breakdown.finalAmount.toString()
+        } else {
+            paidInput = ""
         }
     }
 
@@ -1087,6 +1122,10 @@ private fun StaffCheckoutTab(
                     PaperRow("Entry Time", BillingEngine.formatDateTime(breakdown.entryMillis))
                     PaperRow("Exit Time", BillingEngine.formatDateTime(breakdown.exitMillis))
                     PaperRow("Duration", "${BillingEngine.formatDuration(breakdown.totalMinutes)} (${breakdown.billableHours}h)", true)
+                    if (selectedEntry.parkingType == "Daily Parking" || selectedEntry.vehicleType == "10-12 Wheeler") {
+                        val calDays = BillingEngine.calendarDaysBetween(breakdown.entryMillis, breakdown.exitMillis)
+                        PaperRow("Calendar Days", "$calDays day(s) (Entry day ₹0)", true)
+                    }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
                     PaperRow("Plan Applied", breakdown.plan.name)
                     PaperRow("Base Charge", "$cur${breakdown.baseCharge}")
@@ -1107,6 +1146,60 @@ private fun StaffCheckoutTab(
                             fontWeight = FontWeight.ExtraBold
                         )
                     }
+                }
+            }
+
+            // Payment QR Card shown right after bill calculation
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, Emerald)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Scan & Pay (UPI QR)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        StatusPill(
+                            text = "Payable: $cur${breakdown.finalAmount}",
+                            containerColor = EmeraldSoft,
+                            contentColor = EmeraldDark
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color.White)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
+                            .clickable { showFullQrDialog = true }
+                            .padding(10.dp)
+                            .testTag("payment_qr_box"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.payment_qr_sk_isme_ajam),
+                            contentDescription = "SK ISME AJAM UPI Payment QR Code",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(210.dp)
+                        )
+                    }
+                    Text(
+                        text = "SK ISME AJAM • Tap QR to enlarge for customer",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
 
@@ -1224,40 +1317,66 @@ private fun StaffCheckoutTab(
         }
     }
 
-    if (showQrLookupDialog) {
-        AlertDialog(
-            onDismissRequest = { showQrLookupDialog = false },
-            title = { Text("QR / Ticket Code Lookup") },
-            text = {
-                OutlinedTextField(
-                    value = qrInput,
-                    onValueChange = { qrInput = it },
-                    label = { Text("Paste QR payload (PKT:PKG-...) or Ticket No") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                Button(onClick = {
-                    val code = qrInput.trim().removePrefix("PKT:").trim()
-                    val found = entries.firstOrNull {
-                        it.status == "Parked" && it.ticketNo.equals(code, ignoreCase = true)
+    if (showFullQrDialog && breakdown != null) {
+        Dialog(onDismissRequest = { showFullQrDialog = false }) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 6.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Scan to Pay ${settings.currencySymbol}${breakdown.finalAmount}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color.White)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
+                            .padding(12.dp)
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.payment_qr_sk_isme_ajam),
+                            contentDescription = "Full size SK ISME AJAM UPI Payment QR",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(270.dp)
+                        )
                     }
-                    if (found != null) {
-                        onSelectEntry(found)
-                        showQrLookupDialog = false
-                        qrInput = ""
-                    } else {
-                        searchQuery = code
-                        showQrLookupDialog = false
+                    Text(
+                        text = "SK ISME AJAM",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Button(
+                        onClick = { showFullQrDialog = false },
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) {
+                        Text("Done")
                     }
-                }) {
-                    Text("Find Ticket")
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { showQrLookupDialog = false }) { Text("Cancel") }
             }
+        }
+    }
+
+    if (showQrLookupDialog) {
+        QrScannerDialog(
+            entries = entries,
+            onTicketMatched = { matched ->
+                onSelectEntry(matched)
+                showQrLookupDialog = false
+            },
+            onFallbackSearch = { code ->
+                searchQuery = code
+                showQrLookupDialog = false
+            },
+            onDismiss = { showQrLookupDialog = false }
         )
     }
 }

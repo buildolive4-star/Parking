@@ -204,6 +204,7 @@ class ParkProLocalRepository(private val dao: ParkProDao) {
                 LocalPricingPlanEntity("p_3w", "Three Wheeler Standard", "Three Wheeler", 30L, 15L, 150L, 1800L, 10L, 60L, 150L, true, true),
                 LocalPricingPlanEntity("p_4w", "Four Wheeler Standard", "Four Wheeler", 40L, 20L, 250L, 3500L, 15L, 100L, 250L, true, true),
                 LocalPricingPlanEntity("p_suv", "SUV Premium", "SUV", 50L, 30L, 320L, 4500L, 15L, 120L, 320L, true, true),
+                LocalPricingPlanEntity("p_10_12w", "10-12 Wheeler Daily", "10-12 Wheeler", 0L, 0L, 100L, 3000L, 0L, 0L, 100L, false, true),
                 LocalPricingPlanEntity("p_com", "Commercial / Bus / Truck", "Commercial Vehicle", 80L, 50L, 600L, 8000L, 10L, 200L, 600L, true, true)
             )
         )

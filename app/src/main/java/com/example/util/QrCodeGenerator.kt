@@ -199,14 +199,21 @@ object QrCodeGenerator {
 
         val fmt = formatBits(mask)
         for (i in 0 until 15) {
-            val bit = ((fmt shr i) and 1) == 1
-            if (i < 6) setMod(8, i, bit)
-            else if (i < 8) setMod(8, i + 1, bit)
-            else setMod(8, n - 15 + i, bit)
-
-            if (i < 8) setMod(n - 1 - i, 8, bit)
-            else if (i < 9) setMod(15 - i, 8, bit)
-            else setMod(14 - i, 8, bit)
+            val bit = ((fmt shr (14 - i)) and 1) == 1
+            // Copy 1: around top-left finder
+            when {
+                i < 6 -> setMod(8, i, bit)
+                i == 6 -> setMod(8, 7, bit)
+                i == 7 -> setMod(8, 8, bit)
+                i == 8 -> setMod(7, 8, bit)
+                else -> setMod(14 - i, 8, bit)
+            }
+            // Copy 2: bottom-left vertical & top-right horizontal
+            if (i < 7) {
+                setMod(n - 1 - i, 8, bit)
+            } else {
+                setMod(8, n - 15 + i, bit)
+            }
         }
 
         return Array(n) { r -> BooleanArray(n) { c -> mod[r][c] == 1 } }
@@ -215,7 +222,7 @@ object QrCodeGenerator {
     fun toBitmap(text: String, pixelSize: Int = 360): Bitmap {
         val matrix = buildMatrix(text)
         val n = matrix.size
-        val pad = 2
+        val pad = 4
         val dim = n + pad * 2
         val bmp = Bitmap.createBitmap(pixelSize, pixelSize, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)

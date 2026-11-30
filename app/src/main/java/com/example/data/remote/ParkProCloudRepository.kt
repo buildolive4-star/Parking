@@ -993,6 +993,7 @@ class ParkProCloudRepository(private val db: FirebaseFirestore) {
                 PricingPlan(id = "p_3w", name = "Three Wheeler Standard", vehicleType = "Three Wheeler", firstHourRate = 30L, additionalHourRate = 15L, dailyRate = 150L, monthlyRate = 1800L, graceMinutes = 10L, overnightCharge = 60L, maxDailyCharge = 150L),
                 PricingPlan(id = "p_4w", name = "Four Wheeler Standard", vehicleType = "Four Wheeler", firstHourRate = 40L, additionalHourRate = 20L, dailyRate = 250L, monthlyRate = 3500L, graceMinutes = 15L, overnightCharge = 100L, maxDailyCharge = 250L),
                 PricingPlan(id = "p_suv", name = "SUV Premium", vehicleType = "SUV", firstHourRate = 50L, additionalHourRate = 30L, dailyRate = 320L, monthlyRate = 4500L, graceMinutes = 15L, overnightCharge = 120L, maxDailyCharge = 320L),
+                PricingPlan(id = "p_10_12w", name = "10-12 Wheeler Daily", vehicleType = "10-12 Wheeler", firstHourRate = 0L, additionalHourRate = 0L, dailyRate = 100L, monthlyRate = 3000L, graceMinutes = 0L, overnightCharge = 0L, maxDailyCharge = 100L, roundUpHour = false),
                 PricingPlan(id = "p_com", name = "Commercial / Bus / Truck", vehicleType = "Commercial Vehicle", firstHourRate = 80L, additionalHourRate = 50L, dailyRate = 600L, monthlyRate = 8000L, graceMinutes = 10L, overnightCharge = 200L, maxDailyCharge = 600L)
             )
             plans.forEach { pl ->
